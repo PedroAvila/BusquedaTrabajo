@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+data/
+tmp/
+.env
+.env.*
+.env.example
+azure-function-trigger/node_modules/
+azure-function-trigger/dist/
+azure-function-trigger/local.settings.json
+*.log

@@ -1,0 +1,19 @@
+{
+  "name": "daily-job-trigger",
+  "version": "1.0.0",
+  "description": "Azure Function Timer Trigger that calls the NestJS Job Search Bot daily",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "start": "func start",
+    "lint": "eslint src/**/*.ts"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.6.0",
+    "axios": "^1.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.2"
+  }
+}

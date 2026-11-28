@@ -1,0 +1,10 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "JOB_BOT_BASE_URL": "http://localhost:3000",
+    "JOB_BOT_API_KEY": "dev-local-api-key",
+    "REQUEST_TIMEOUT_MS": "120000"
+  }
+}
