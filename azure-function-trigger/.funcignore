@@ -1,0 +1,11 @@
+.git*
+.github
+.vscode
+test
+src
+coverage
+dist-test
+*.ts
+tsconfig*.json
+jest.config*
+local.settings.json

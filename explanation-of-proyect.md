@@ -1,3 +1,7 @@
+> **Nota:** este archivo es el brief original del proyecto. La implementación
+> final vive en una sola Azure Function sin NestJS ni App Service; ver
+> `ADR/0002-azure-function-unica.md`, `README.md` y `DOCUMENTATION.md`.
+
 Necesito un pequño sistema que ese encargue de buscar trabajo por mi
 En los siguientes portales: Linkendin, Computrabajo, etc y los portales que tu me recomiendes tambien.
 

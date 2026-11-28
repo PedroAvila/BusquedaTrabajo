@@ -5,106 +5,122 @@
 
 ## Qué hace este proyecto
 
-Servicio backend **headless** en **NestJS + TypeScript** que busca vacantes de trabajo diariamente en múltiples portales, filtra las que coinciden con el perfil técnico de **Pedro Ávila** (Senior .NET/C#/Azure backend developer, remoto LATAM/USA), y envía un correo HTML a su Gmail con resumen, links directos de postulación y datos de contacto.
+Una **Azure Function (Node.js/TypeScript)** que busca vacantes de trabajo diariamente en múltiples portales, filtra las que coinciden con el perfil de **Pedro Ávila** (Senior .NET/C#/Azure backend developer, remoto LATAM/USA), evita reenviar las ya enviadas y manda un correo HTML con resumen, links de postulación y datos de contacto.
 
-- **Disparador**: Azure Function Timer Trigger (`azure-function-trigger/`) → `POST /jobs/run`.
+- **Timer Trigger**: todos los días a las 08:00 America/Lima (`0 0 13 * * *` UTC).
+- **HTTP Trigger manual**: `POST /api/jobs/run`, protegido por la function key nativa de Azure Functions.
 - **Persistencia**: Azure Table Storage en producción; archivo JSON local en desarrollo.
-- **Envío de correo**: Nodemailer + cuenta Gmail propia vía SMTP (100% gratuito).
-- **Node.js**: `v24.15.0` vía `nvm` (scoop). Ver `.nvmrc`. Ejecutable: `C:\Users\user\scoop\persist\nvm\.nodejs\node.exe`.
+- **Correo**: Nodemailer + Gmail SMTP.
+- **No hay App Service ni servidor NestJS.**
 
-## Regla de oro: SIMPLICIDAD (ver ADR/0001-simplicidad-sin-sobreingenieria.md)
+## Regla de oro: SIMPLICIDAD (ver ADR/0001)
 
-**No agregar complejidad sin necesidad real.** Antes de proponer una nueva capa de abstracción, una librería extra, un patrón de diseño, una base de datos adicional o cualquier arquitectura distribuida, pregúntate:
+**No agregar complejidad sin necesidad real.** Antes de proponer una nueva capa, librería, patrón o base de datos, pregúntate:
+
 > ¿Hay una forma más simple y directa de resolver esto que funcione igual de bien?
 
 Si la hay, úsala. Este proyecto no es una plataforma enterprise; es una herramienta personal práctica.
 
 ## Estructura del proyecto
 
-```
+```text
 D:\BusquedaTrabajo\
-├── src/
-│   ├── config/            # Variables de entorno y perfil de candidato
-│   ├── providers/         # Un adaptador por portal (Remotive, RemoteOK, etc.)
-│   │   └── implementations/
-│   ├── matching/          # Normalización, scoring y extracción de contactos
-│   ├── storage/           # Azure Table Storage + fallback JSON local
-│   ├── notifications/     # Template HTML del correo + EmailService
-│   ├── jobs/              # Orquestador, cron interno, controller POST /jobs/run
-│   ├── health/            # GET /health para App Service
-│   ├── app.module.ts
-│   └── main.ts
-├── azure-function-trigger/ # Azure Function v4 Timer Trigger independiente
-│   └── src/functions/dailyJobSearchTrigger.ts
-├── test/                  # Pruebas unitarias Jest
-├── ADR/                   # Architecture Decision Records
-├── .env.example           # Plantilla de variables de entorno
-├── PLAN.md                # Plan de implementación aprobado
-├── AGENT.md               # Este archivo
-└── README.md              # Guía de despliegue
+├── azure-function-trigger/        # Único proyecto desplegable
+│   ├── src/
+│   │   ├── functions/             # Timer + HTTP manual
+│   │   └── core/
+│   │       ├── config.ts
+│   │       ├── logger.ts
+│   │       ├── composition-root.ts
+│   │       ├── run-job-search.ts
+│   │       ├── job-search.service.ts
+│   │       ├── candidate-profile.config.ts
+│   │       ├── providers/
+│   │       ├── matching/
+│   │       ├── storage/
+│   │       └── notifications/
+│   ├── test/
+│   ├── host.json
+│   ├── local.settings.json.example
+│   └── package.json
+├── ADR/
+├── DOCUMENTATION.md
+├── PLAN.md
+├── README.md
+└── AGENT.md
 ```
 
 ## Convenciones de código
 
-- **TypeScript estricto**: `noImplicitAny`, `strictNullChecks`. No usar `any` sin justificación.
-- **NestJS DI puro**: Todo servicio es `@Injectable()`. No instanciar servicios con `new` fuera de los providers de módulo o tests.
-- **Tolerancia a fallos en proveedores**: Todo `fetchJobs()` debe capturar errores y devolver `ProviderFetchResult` con `status: 'blocked' | 'error'` sin propagar la excepción.
-- **Sin `console.log`**: Usar el `Logger` de NestJS (`new Logger(ClassName.name)`).
-- **Variables de entorno**: Siempre leer desde `ConfigService`, nunca hardcodear valores.
-- **Sin lógica en controllers**: Solo validar API key y delegar al orquestador.
+- **TypeScript estricto**: `strict: true`. No usar `any` sin justificación.
+- **Sin NestJS**: no usar `@nestjs/*`, `@Injectable()`, `ConfigService` ni decoradores de DI.
+- **Wiring manual**: las dependencias se crean en `src/core/composition-root.ts`.
+- **Servicios como clases normales**: constructores explícitos, sin decoradores.
+- **Tolerancia a fallos en proveedores**: todo `fetchJobs()` debe capturar errores y devolver `ProviderFetchResult` con `status: 'blocked' | 'error'` sin propagar la excepción.
+- **Logging**: usar `createLogger(Scope.name)` de `src/core/logger.ts`, no `console.log` directo.
+- **Configuración**: leer desde `AppConfig` (`src/core/config.ts`), nunca hardcodear valores.
+- **Sin lógica en los handlers de Functions**: el timer y el HTTP solo llaman a `runJobSearch()`.
+- **Secretos**: nunca commitear `local.settings.json` ni credenciales.
 
 ## Agregar un nuevo portal de vacantes
 
-1. Crear `src/providers/implementations/nombre-portal.provider.ts` implementando `JobProvider`.
-2. Usar `httpGet()` y `buildProviderFailure()` del helper `provider-http.helper.ts`.
-3. Registrar la clase en `app.module.ts` (array `ALL_PROVIDER_CLASSES` y factory de `JOB_PROVIDERS`).
+1. Crear `src/core/providers/implementations/nombre-portal.provider.ts` implementando `JobProvider`.
+2. Usar `httpGet()` y `buildProviderFailure()` de `provider-http.helper.ts`.
+3. Registrar la clase en `src/core/composition-root.ts`.
 4. Agregar prueba unitaria en `test/`.
 
 ## Comandos útiles
 
 ```bash
-# Usar Node 24.15.0 con nvm (scoop)
-# El binario está en C:\Users\user\scoop\persist\nvm\.nodejs\node.exe
-# y se expone en PATH mediante el junction de scoop
+# Todo se ejecuta dentro de azure-function-trigger/
+cd azure-function-trigger
 
-# Instalar dependencias (primera vez)
+# Instalar dependencias
 npm install
 
-# Desarrollo local con DRY_RUN=true
-cp .env.example .env   # Ajustar valores
-npm run start:dev
+# Desarrollo local (requiere Azure Functions Core Tools)
+Copy-Item local.settings.json.example local.settings.json
+npm run build
+npm start
 
 # Pruebas
 npm test
 npm run test:cov
 
-# Build
+# Build y lint
 npm run build
+npm run lint
 
-# Azure Function (en azure-function-trigger/)
-cd azure-function-trigger
-npm install
-npm run build
-func start   # Requiere Azure Functions Core Tools
+# Disparo manual local
+curl -X POST http://localhost:7071/api/jobs/run
 ```
 
 ## Variables de entorno críticas
 
 | Variable | Descripción |
 |---|---|
-| `TRIGGER_API_KEY` | Clave que usa la Azure Function para autenticarse en `POST /jobs/run` |
-| `AZURE_STORAGE_CONNECTION_STRING` | Conexión a Azure Table Storage (vacío = usa JSON local) |
-| `SMTP_USER` / `SMTP_PASS` | Cuenta Gmail + App Password de Google |
-| `MAIL_TO` | Correo destino del reporte diario |
+| `AzureWebJobsStorage` | Storage requerido por el host de Functions para el Timer |
+| `AZURE_STORAGE_CONNECTION_STRING` | Azure Table Storage (vacío = JSON local en desarrollo) |
+| `SMTP_USER` / `SMTP_PASS` | Gmail + App Password |
+| `MAIL_TO` | Correo destino |
 | `DRY_RUN` | `true` guarda HTML en disco sin enviar correo |
-| `ENABLE_INTERNAL_CRON` | `false` cuando se usa Azure Function como disparador |
+| `JSEARCH_API_KEY` | Opcional; activa el agregador JSearch |
+| `ENABLE_DIRECT_SCRAPERS` | Opcional; activa LinkedIn/Computrabajo directos |
 
 ## Tests
 
-Corren con Jest. Archivos en `test/*.spec.ts`. No hay que levantar la app para ejecutarlos.
-Los providers HTTP se testean con mocks de `axios`. Los repos de storage con mocks del cliente de Azure.
+Corren con Jest y no necesitan levantar la Function.
 
 ```bash
-npm test               # Todos los tests
-npm run test:cov       # Con cobertura
+cd azure-function-trigger
+npm test               # 27 tests
+npm run test:cov       # Cobertura
 ```
+
+- Providers HTTP: mocks de `axios`.
+- Storage: mocks del cliente de Azure.
+- Orquestador: providers/repositorio/email falsos.
+
+## Despliegue
+
+Ver `README.md`. El workflow de GitHub Actions despliega únicamente la Function; no hay App Service.

@@ -1,12 +1,16 @@
 node_modules/
 dist/
+dist-test/
 coverage/
 data/
 tmp/
 .env
 .env.*
-.env.example
-azure-function-trigger/node_modules/
-azure-function-trigger/dist/
-azure-function-trigger/local.settings.json
 *.log
+
+# Azure Functions local settings (contains secrets)
+azure-function-trigger/local.settings.json
+
+# Local runtime output
+azure-function-trigger/data/
+azure-function-trigger/tmp/

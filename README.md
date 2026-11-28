@@ -1,78 +1,165 @@
 # Job Search Bot 🤖
 
-Servicio backend **headless** en NestJS que busca vacantes diariamente según el perfil de Pedro Ávila (Senior .NET / C# / Azure Backend Developer), filtra las coincidencias y envía un correo HTML con resumen, link de postulación y datos de contacto de cada empresa.
+Servicio **headless** en **Azure Functions (Node.js/TypeScript)** que busca vacantes diariamente según el perfil de Pedro Ávila (Senior .NET / C# / Azure Backend Developer), filtra las coincidencias y envía un correo HTML con resumen, link de postulación y datos de contacto de cada empresa.
+
+> **No requiere App Service ni servidor HTTP propio.** Todo el pipeline vive dentro de una sola Azure Function.
 
 ## Arquitectura
 
-```
-Azure Function Timer (08:00 AM Lima)
-       │  POST /jobs/run
-       ▼
-NestJS App Service (Headless)
-       │
-       ├── Proveedores (Remotive, RemoteOK, Himalayas, Jobicy, WeWorkRemotely, GetOnBoard, JSearch*)
-       ├── Normalización + Deduplicación
-       ├── ProfileMatcher (Scoring C#/.NET/Azure/Microservices/Remote)
+```text
+Azure Function App (Consumption, Node 22+)
+│
+├── Timer Trigger  08:00 Lima (13:00 UTC)
+│      └── runJobSearch()
+│
+├── HTTP Trigger   POST /api/jobs/run  (function key)
+│      └── runJobSearch()
+│
+└── runJobSearch()
+       ├── Configuración + validación
+       ├── Proveedores (Remotive, RemoteOK, Himalayas, Jobicy,
+       │   WeWorkRemotely, GetOnBoard, JSearch*, LinkedIn*, Computrabajo*)
+       ├── Normalización + deduplicación
+       ├── ProfileMatcher (C#/.NET/Azure/Microservices/Remote)
        ├── Azure Table Storage (vacantes ya enviadas)
-       └── Gmail SMTP (Nodemailer) → correo HTML con resumen + contacto
+       └── Gmail SMTP (Nodemailer) → correo HTML
+```
+
+`*` Proveedores opcionales.
+
+## Estructura del proyecto
+
+```text
+D:\BusquedaTrabajo\
+├── azure-function-trigger/        # Único proyecto desplegable
+│   ├── src/
+│   │   ├── functions/             # Timer + HTTP manual
+│   │   └── core/
+│   │       ├── config.ts
+│   │       ├── composition-root.ts
+│   │       ├── job-search.service.ts
+│   │       ├── run-job-search.ts
+│   │       ├── providers/
+│   │       ├── matching/
+│   │       ├── storage/
+│   │       └── notifications/
+│   ├── test/
+│   ├── host.json
+│   ├── local.settings.json.example
+│   └── package.json
+├── ADR/
+├── README.md
+└── DOCUMENTATION.md
 ```
 
 ## Requisitos previos
 
-- **Node.js 24.15.0** (nvm scoop: `C:\Users\user\scoop\persist\nvm\.nodejs`)
-- **Azure CLI** (`az login`)
-- Cuenta de **Azure** con Storage Account (Table Storage)
-- Cuenta de **Gmail** con una App Password generada
+- **Node.js 22+** (el proyecto se probó con 24.15.0; Azure Functions usa Node 22 LTS).
+- **Azure Functions Core Tools v4** (`func --version`).
+- **Azure CLI** (`az login`).
+- Cuenta de **Azure** con Storage Account (Table Storage).
+- Cuenta de **Gmail** con una App Password generada.
 
-## Inicio rápido (Local)
+## Inicio rápido (local)
 
-```bash
-# 1. Copiar variables de entorno
-cp .env.example .env
+```powershell
+cd azure-function-trigger
 
-# 2. Instalar dependencias
+# 1. Instalar dependencias
 npm install
 
-# 3. Ejecutar en modo DRY_RUN (no envía correo, genera HTML en tmp/)
-npm run start:dev
+# 2. Crear configuración local
+Copy-Item local.settings.json.example local.settings.json
 
-# 4. Disparar manualmente el flujo
-curl -X POST http://localhost:3000/jobs/run -H "x-api-key: dev-local-api-key"
+# 3. Editar local.settings.json:
+#    - DRY_RUN=true para no enviar correo
+#    - AZURE_STORAGE_CONNECTION_STRING vacío usa data/seen-jobs.json
+#    - SMTP_USER / SMTP_PASS / MAIL_TO para envío real
+#    - AzureWebJobsStorage: usa Azurite (recomendado) o una connection string real
 
-# 5. Revisar el correo generado
+# 4. Compilar y arrancar el host de Functions
+npm run build
+npm start
+```
+
+Disparar manualmente:
+
+```powershell
+curl -X POST http://localhost:7071/api/jobs/run
+```
+
+Si usas `AzureWebJobsStorage=UseDevelopmentStorage=true`, necesitas Azurite corriendo:
+
+```powershell
+npm install -g azurite
+azurite
+```
+
+En local normalmente no se exige function key. Si el host la pide, usa la clave que muestra `func start` o el portal.
+
+Revisar el correo generado en modo `DRY_RUN`:
+
+```powershell
 start tmp\last-email-preview.html
 ```
 
-## Generar App Password de Gmail (gratuito)
+## Generar App Password de Gmail
 
 1. Ve a [myaccount.google.com/security](https://myaccount.google.com/security).
-2. Activa **Verificación en 2 pasos** si no la tienes.
-3. Busca **"Contraseñas de aplicaciones"** (App passwords).
-4. Crea una nueva contraseña → selecciona "Otro (nombre personalizado)" → `Job Search Bot`.
-5. Copia la contraseña de 16 caracteres al `.env` como `SMTP_PASS`.
+2. Activa **Verificación en 2 pasos**.
+3. Busca **"Contraseñas de aplicaciones"**.
+4. Crea una nueva contraseña para `Job Search Bot`.
+5. Copia la contraseña de 16 caracteres en `SMTP_PASS`.
+
+## Configuración
+
+Todas las variables se configuran como **App Settings** de la Function o en `local.settings.json`.
+
+| Variable | Descripción | Default |
+|---|---|---|
+| `AzureWebJobsStorage` | Storage requerido por el host de Functions para el Timer | — |
+| `AZURE_STORAGE_CONNECTION_STRING` | Table Storage para deduplicación | vacío = JSON local |
+| `AZURE_TABLE_NAME` | Nombre de la tabla | `SeenJobOffers` |
+| `LOCAL_SEEN_JOBS_PATH` | JSON local de desarrollo | `data/seen-jobs.json` |
+| `DRY_RUN` | `true` guarda HTML sin enviar correo | `true` |
+| `DRY_RUN_OUTPUT_PATH` | Ruta del HTML en DRY_RUN | `tmp/last-email-preview.html` |
+| `MIN_MATCH_SCORE` | Puntaje mínimo | `45` |
+| `MAX_JOBS_IN_EMAIL` | Máximo de vacantes por correo | `25` |
+| `SEND_EMAIL_WHEN_EMPTY` | Enviar correo aunque no haya vacantes | `false` |
+| `REQUEST_TIMEOUT_MS` | Timeout por portal | `15000` |
+| `ENABLE_DIRECT_SCRAPERS` | Activa LinkedIn/Computrabajo directos | `false` |
+| `JSEARCH_API_KEY` | RapidAPI JSearch (LinkedIn/Indeed) | vacío = desactivado |
+| `SMTP_HOST` | Servidor SMTP | `smtp.gmail.com` |
+| `SMTP_PORT` | Puerto SMTP | `465` |
+| `SMTP_SECURE` | TLS directo | `true` |
+| `SMTP_USER` | Tu Gmail | — |
+| `SMTP_PASS` | App Password de Gmail | — |
+| `MAIL_FROM` | Remitente | `Job Search Bot <SMTP_USER>` |
+| `MAIL_TO` | Destino | `SMTP_USER` |
 
 ## Despliegue en Azure
 
-### 1. Azure Storage Account (Table Storage)
+### 1. Storage Account y Function App
 
 ```bash
 az group create --name rg-jobbot --location eastus
 az storage account create --name stjobbot --resource-group rg-jobbot --sku Standard_LRS
 az storage account show-connection-string --name stjobbot --resource-group rg-jobbot --query connectionString -o tsv
-# Copia la connection string → AZURE_STORAGE_CONNECTION_STRING en App Settings
+
+az functionapp create \
+  --name fn-jobbot-trigger \
+  --resource-group rg-jobbot \
+  --storage-account stjobbot \
+  --consumption-plan-location eastus \
+  --runtime node \
+  --runtime-version 22 \
+  --functions-version 4
 ```
 
-### 2. Azure App Service (Node 24 LTS)
+### 2. App Settings
 
 ```bash
-az appservice plan create --name plan-jobbot --resource-group rg-jobbot --sku B1 --is-linux
-az webapp create --name app-jobbot --resource-group rg-jobbot --plan plan-jobbot --runtime "NODE:22-lts"
-
-# Configurar variables de entorno en App Service
-az webapp config appsettings set --name app-jobbot --resource-group rg-jobbot --settings \
-  NODE_ENV=production \
-  PORT=8080 \
-  TRIGGER_API_KEY="<tu-clave-secreta>" \
+az functionapp config appsettings set --name fn-jobbot-trigger --resource-group rg-jobbot --settings \
   AZURE_STORAGE_CONNECTION_STRING="<connection-string>" \
   AZURE_TABLE_NAME=SeenJobOffers \
   SMTP_HOST=smtp.gmail.com \
@@ -83,65 +170,59 @@ az webapp config appsettings set --name app-jobbot --resource-group rg-jobbot --
   MAIL_FROM="Job Search Bot <pedroulisesavila@gmail.com>" \
   MAIL_TO="pedroulisesavila@gmail.com" \
   DRY_RUN=false \
-  ENABLE_INTERNAL_CRON=false \
-  MIN_MATCH_SCORE=45
-
-# Deploy (ZIP deploy)
-npm run build
-Compress-Archive -Path dist,node_modules,package.json -DestinationPath deploy.zip
-az webapp deployment source config-zip --name app-jobbot --resource-group rg-jobbot --src deploy.zip
+  MIN_MATCH_SCORE=45 \
+  MAX_JOBS_IN_EMAIL=25 \
+  SEND_EMAIL_WHEN_EMPTY=false \
+  REQUEST_TIMEOUT_MS=15000 \
+  ENABLE_DIRECT_SCRAPERS=false
 ```
 
-### 3. Azure Function Timer Trigger
+### 3. Deploy
 
 ```bash
 cd azure-function-trigger
-npm install
+npm ci
 npm run build
-
-az functionapp create \
-  --name fn-jobbot-trigger \
-  --resource-group rg-jobbot \
-  --storage-account stjobbot \
-  --consumption-plan-location eastus \
-  --runtime node \
-  --runtime-version 22 \
-  --functions-version 4
-
-az functionapp config appsettings set --name fn-jobbot-trigger --resource-group rg-jobbot --settings \
-  JOB_BOT_BASE_URL="https://app-jobbot.azurewebsites.net" \
-  JOB_BOT_API_KEY="<misma-clave-secreta>" \
-  REQUEST_TIMEOUT_MS=120000
-
-# Deploy Function
-func azure functionapp publish fn-jobbot-trigger
+func azure functionapp publish fn-jobbot-trigger --no-build
 ```
 
-## Verificación manual
+También puedes desplegar con el workflow de GitHub Actions incluido en `.github/workflows/`.
+
+### 4. Verificación
 
 ```bash
-# Health check
-curl https://app-jobbot.azurewebsites.net/health
+# Ver la function key del trigger manual
+az functionapp function keys list \
+  --name fn-jobbot-trigger \
+  --resource-group rg-jobbot \
+  --function-name manualJobSearchTrigger
 
-# Disparar corrida manual
-curl -X POST https://app-jobbot.azurewebsites.net/jobs/run \
-  -H "x-api-key: <tu-clave-secreta>"
+# Disparar manualmente
+curl -X POST "https://fn-jobbot-trigger.azurewebsites.net/api/jobs/run?code=<function-key>"
 ```
+
+El Timer Trigger se ejecuta todos los días a las **08:00 America/Lima** (`0 0 13 * * *` UTC).
 
 ## Tests
 
 ```bash
-npm test          # Pruebas unitarias
-npm run test:cov  # Con reporte de cobertura
-npm run build     # Verificar compilación TypeScript
-npm run lint      # ESLint
+cd azure-function-trigger
+npm test          # 27 tests
+npm run test:cov  # Cobertura
+npm run build     # Compilación TypeScript
+npm run lint      # ESLint + Prettier
 ```
 
-## Agregar portales adicionales
+## Agregar un nuevo portal
 
-Ver `AGENT.md` → sección "Agregar un nuevo portal de vacantes".
+1. Crear `src/core/providers/implementations/nombre-portal.provider.ts` implementando `JobProvider`.
+2. Usar `httpGet()` y `buildProviderFailure()` de `provider-http.helper.ts`.
+3. Registrarlo en `src/core/composition-root.ts`.
+4. Agregar prueba en `test/`.
 
-## Variables de entorno
+## Notas
 
-Ver `.env.example` para la lista completa documentada.
-# BusquedaTrabajo
+- No hay App Service, endpoint `/jobs/run` de App Service, `x-api-key` ni `/health`. El HTTP trigger manual usa la autenticación nativa de Functions.
+- En Azure el filesystem es efímero: `AZURE_STORAGE_CONNECTION_STRING` es obligatorio en producción.
+- Si Azure bloquea SMTP saliente, se puede reemplazar `EmailService` por una API HTTPS (Resend/SendGrid) sin tocar el resto del pipeline.
+- Ver `ADR/0001-simplicidad-sin-sobreingenieria.md` y `ADR/0002-azure-function-unica.md`.

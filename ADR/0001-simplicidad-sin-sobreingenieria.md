@@ -19,5 +19,5 @@ Priorizar soluciones **simples, directas y que funcionen** por encima de abstrac
 
 ## Consecuencias
 
-- El proyecto es rápido de entender, mantener, probar y desplegar en Azure App Service y Azure Functions.
+- El proyecto es rápido de entender, mantener, probar y desplegar en una sola Azure Function.
 - Cualquier colaborador o agente de IA debe respetar este principio antes de proponer nuevas capas o librerías.
