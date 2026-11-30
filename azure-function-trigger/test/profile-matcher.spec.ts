@@ -56,6 +56,21 @@ describe('ProfileMatcherService', () => {
     expect(result.matchedSkills).toContain('NestJS');
   });
 
+  it('passes a pure NestJS/Node backend role without Azure or SQL', () => {
+    const job = makeJob({
+      title: 'Senior NestJS Backend Developer',
+      description:
+        'NestJS, Node.js and TypeScript for a remote product team building backend services.',
+      location: 'Remote LATAM',
+    });
+    const result = service.score(job);
+
+    expect(result.score).toBeGreaterThanOrEqual(45);
+    expect(result.matchedSkills).toEqual(
+      expect.arrayContaining(['NestJS', 'Node.js', 'TypeScript']),
+    );
+  });
+
   it('excludes Junior jobs', () => {
     const job = makeJob({
       title: 'Junior .NET Developer',

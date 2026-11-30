@@ -45,7 +45,7 @@ flowchart LR
     Timer["⏰ Timer Trigger\n08:00 Lima"] --> Run["runJobSearch()"]
     Http["🌐 POST /api/jobs/run\nfunction key"] --> Run
     Run --> Config["Config + validación"]
-    Run --> Providers["9 proveedores"]
+    Run --> Providers["10 proveedores"]
     Providers --> Match["Normalización + Scoring"]
     Match --> Store["Azure Table Storage"]
     Store --> Mail["Gmail SMTP\nCorreo HTML"]
@@ -122,11 +122,14 @@ El orquestador usa `Promise.allSettled()`: si un portal falla o bloquea la petic
 | **Jobicy** | API JSON | ✅ Activo | Dev remoto, incluye LATAM |
 | **We Work Remotely** | RSS | ✅ Activo | Backend y full-stack remoto |
 | **Get on Board** | API JSON | ✅ Activo | Backend LATAM |
+| **Bumeran** | Sitemap + JSON-LD | ✅ Activo | Perú/LATAM (puede bloquear) |
 | **JSearch / RapidAPI** | API agregadora | ⚙️ Opcional | LinkedIn, Indeed, Glassdoor |
 | **LinkedIn directo** | Scraping guest | ⚙️ Opcional | LinkedIn (puede bloquear) |
 | **Computrabajo directo** | Scraping guest | ⚙️ Opcional | LATAM (puede bloquear) |
 
 Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y los reportan en el correo sin interrumpir el resto.
+
+**Bumeran** publica un sitemap diario de avisos y renderiza sus páginas para agentes de búsqueda. El proveedor descarga el sitemap, prefiltra por tecnología y antigüedad y luego lee el `JobPosting` JSON-LD de cada detalle. Si el portal devuelve el shell JavaScript o un reto anti-bot, el proveedor queda como `blocked` y no afecta a los demás.
 
 ---
 
@@ -138,7 +141,7 @@ Cada vacante recibe un puntaje de **0 a 100**:
 |---|---|---|
 | **Core Microsoft / Backend** | C#, .NET, .NET Core, ASP.NET, Microservices | Alto (22 pts) |
 | **Azure** | Azure, Functions, App Service, API Management, Storage | Alto/Medio |
-| **Backend secundario** | NestJS, Node.js, TypeScript, EF, LINQ, REST | Medio |
+| **Backend secundario** | NestJS, Node.js, TypeScript, Express, Fastify, EF, LINQ, REST | Medio |
 | **Bases de datos** | SQL Server, Oracle, MySQL | Medio |
 | **Seniority / Dominio** | Senior, Lead, Architect, Banking, Insurance, ERP | Bonus |
 | **Modalidad** | Remote, Remoto, LATAM, USA, Worldwide | Requerido |
@@ -225,6 +228,7 @@ Al final hay una tabla con el estado de cada portal (`✅ OK`, `⛔ Bloqueado`, 
 | `SEND_EMAIL_WHEN_EMPTY` | `false` | Enviar correo sin vacantes |
 | `REQUEST_TIMEOUT_MS` | `15000` | Timeout por portal |
 | `ENABLE_DIRECT_SCRAPERS` | `false` | LinkedIn/Computrabajo directos |
+| `ENABLE_BUMERAN` | `true` | Activa Bumeran (Perú) |
 | `JSEARCH_API_KEY` | vacío | RapidAPI JSearch |
 | `SMTP_HOST` | `smtp.gmail.com` | Servidor SMTP |
 | `SMTP_PORT` | `465` | Puerto |
@@ -244,7 +248,7 @@ La validación falla con un mensaje claro si `DRY_RUN=false` y faltan credencial
 
 Solo se crearon abstracciones donde hay variantes reales:
 
-- `JobProvider` → 9 portales.
+- `JobProvider` → 10 portales.
 - `SeenJobsRepository` → Azure Table Storage vs. JSON local.
 
 No se usan CQRS, Event Bus, Redis, colas ni DDD.
@@ -266,7 +270,7 @@ Se eliminó App Service y el runtime de NestJS:
 
 ```text
 ✅ npm run build   → Compilación TypeScript sin errores
-✅ npm test        → 27/27 tests pasan
+✅ npm test        → 37/37 tests pasan
 ✅ npm run lint    → ESLint + Prettier sin errores
 ✅ func start      → Timer y HTTP trigger cargan; corrida real de humo completada
                      (507 vacantes leídas, 496 únicas, 20 sobre el umbral)
@@ -279,6 +283,7 @@ Suites:
 - `test/contact-extractor.spec.ts`
 - `test/job-search.service.spec.ts`
 - `test/config.spec.ts`
+- `test/bumeran.provider.spec.ts`
 
 ---
 

@@ -9,7 +9,7 @@ export interface WeightedKeyword {
  * - 10+ years backend developer, Microsoft & .NET ecosystem specialist
  * - C#, .NET Core / .NET 6+, .NET Framework, ASP.NET Web API / MVC, Microservices
  * - Azure (Functions, App Service, API Management, Table Storage, Blob Storage, Azure SQL)
- * - Secondary stack: NestJS, Node.js, TypeScript
+ * - Secondary stack: NestJS, Node.js, TypeScript, Express/Fastify
  * - Databases: SQL Server, Oracle, MySQL
  * - Remote LATAM / Peru / USA, English B2
  */
@@ -18,6 +18,8 @@ export const CANDIDATE_PROFILE = {
     'C# .NET backend remote',
     'Senior .NET Azure developer',
     'NestJS Node.js Azure backend',
+    'Node.js backend remote',
+    'NestJS backend remote LATAM',
   ],
   coreKeywords: [
     { label: 'C#', patterns: [/\bc#(?!\w)/i, /\bcsharp\b/i], weight: 22 },
@@ -73,9 +75,14 @@ export const CANDIDATE_PROFILE = {
     },
   ] satisfies WeightedKeyword[],
   secondaryAndDataKeywords: [
-    { label: 'NestJS', patterns: [/\bnestjs\b/i, /\bnest\.js\b/i], weight: 14 },
-    { label: 'Node.js', patterns: [/\bnode\.?js\b/i], weight: 8 },
+    { label: 'NestJS', patterns: [/\bnestjs\b/i, /\bnest\.js\b/i], weight: 16 },
+    { label: 'Node.js', patterns: [/\bnode\.?js\b/i], weight: 12 },
     { label: 'TypeScript', patterns: [/\btypescript\b/i], weight: 8 },
+    {
+      label: 'Express / Fastify / Koa',
+      patterns: [/\bexpress(?:\.js)?\b/i, /\bfastify\b/i, /\bkoa\b/i],
+      weight: 6,
+    },
     {
       label: 'SQL Server',
       patterns: [/\bsql\s*server\b/i, /\bmssql\b/i, /\bt-sql\b/i],
@@ -101,7 +108,7 @@ export const CANDIDATE_PROFILE = {
         /\brepository\s*pattern\b/i,
         /\bn-tier\b/i,
       ],
-      weight: 7,
+      weight: 10,
     },
     { label: 'Docker', patterns: [/\bdocker\b/i], weight: 4 },
   ] satisfies WeightedKeyword[],

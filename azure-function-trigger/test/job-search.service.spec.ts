@@ -18,6 +18,7 @@ function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     sendEmailWhenEmpty: false,
     requestTimeoutMs: 15000,
     enableDirectScrapers: false,
+    enableBumeran: true,
     jsearchApiKey: '',
     azureStorageConnectionString: '',
     azureTableName: 'SeenJobOffers',

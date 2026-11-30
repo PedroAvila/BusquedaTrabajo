@@ -6,6 +6,7 @@ import { ProfileMatcherService } from './matching/profile-matcher.service';
 import { EmailService } from './notifications/email.service';
 import { EmailTemplateBuilder } from './notifications/email-template.builder';
 import { JobProvider } from './providers/job-provider.interface';
+import { BumeranProvider } from './providers/implementations/bumeran.provider';
 import { ComputrabajoProvider } from './providers/implementations/computrabajo.provider';
 import { GetOnBoardProvider } from './providers/implementations/getonboard.provider';
 import { HimalayasProvider } from './providers/implementations/himalayas.provider';
@@ -33,6 +34,7 @@ export async function createJobSearchRunner(
     new JobicyProvider(config),
     new WeWorkRemotelyProvider(config),
     new GetOnBoardProvider(config),
+    new BumeranProvider(config),
     new JSearchAggregatorProvider(config),
     new LinkedInGuestProvider(config),
     new ComputrabajoProvider(config),

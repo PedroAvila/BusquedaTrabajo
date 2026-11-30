@@ -13,6 +13,7 @@
     "SEND_EMAIL_WHEN_EMPTY": "false",
     "REQUEST_TIMEOUT_MS": "15000",
     "ENABLE_DIRECT_SCRAPERS": "false",
+    "ENABLE_BUMERAN": "true",
     "JSEARCH_API_KEY": "",
     "SMTP_HOST": "smtp.gmail.com",
     "SMTP_PORT": "465",

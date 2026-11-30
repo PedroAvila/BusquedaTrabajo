@@ -106,6 +106,7 @@ curl -X POST http://localhost:7071/api/jobs/run
 | `DRY_RUN` | `true` guarda HTML en disco sin enviar correo |
 | `JSEARCH_API_KEY` | Opcional; activa el agregador JSearch |
 | `ENABLE_DIRECT_SCRAPERS` | Opcional; activa LinkedIn/Computrabajo directos |
+| `ENABLE_BUMERAN` | Activa Bumeran (Perú); `true` por defecto |
 
 ## Tests
 
@@ -113,7 +114,7 @@ Corren con Jest y no necesitan levantar la Function.
 
 ```bash
 cd azure-function-trigger
-npm test               # 27 tests
+npm test               # 37 tests
 npm run test:cov       # Cobertura
 ```
 

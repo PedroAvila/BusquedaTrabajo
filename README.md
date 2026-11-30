@@ -18,7 +18,7 @@ Azure Function App (Consumption, Node 22+)
 └── runJobSearch()
        ├── Configuración + validación
        ├── Proveedores (Remotive, RemoteOK, Himalayas, Jobicy,
-       │   WeWorkRemotely, GetOnBoard, JSearch*, LinkedIn*, Computrabajo*)
+       │   WeWorkRemotely, GetOnBoard, Bumeran, JSearch*, LinkedIn*, Computrabajo*)
        ├── Normalización + deduplicación
        ├── ProfileMatcher (C#/.NET/Azure/Microservices/Remote)
        ├── Azure Table Storage (vacantes ya enviadas)
@@ -128,6 +128,7 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 | `SEND_EMAIL_WHEN_EMPTY` | Enviar correo aunque no haya vacantes | `false` |
 | `REQUEST_TIMEOUT_MS` | Timeout por portal | `15000` |
 | `ENABLE_DIRECT_SCRAPERS` | Activa LinkedIn/Computrabajo directos | `false` |
+| `ENABLE_BUMERAN` | Activa Bumeran (Perú) | `true` |
 | `JSEARCH_API_KEY` | RapidAPI JSearch (LinkedIn/Indeed) | vacío = desactivado |
 | `SMTP_HOST` | Servidor SMTP | `smtp.gmail.com` |
 | `SMTP_PORT` | Puerto SMTP | `465` |
@@ -174,7 +175,8 @@ az functionapp config appsettings set --name fn-jobbot-trigger --resource-group 
   MAX_JOBS_IN_EMAIL=25 \
   SEND_EMAIL_WHEN_EMPTY=false \
   REQUEST_TIMEOUT_MS=15000 \
-  ENABLE_DIRECT_SCRAPERS=false
+  ENABLE_DIRECT_SCRAPERS=false \
+  ENABLE_BUMERAN=true
 ```
 
 ### 3. Deploy
@@ -207,7 +209,7 @@ El Timer Trigger se ejecuta todos los días a las **08:00 America/Lima** (`0 0 1
 
 ```bash
 cd azure-function-trigger
-npm test          # 27 tests
+npm test          # 37 tests
 npm run test:cov  # Cobertura
 npm run build     # Compilación TypeScript
 npm run lint      # ESLint + Prettier
@@ -224,5 +226,6 @@ npm run lint      # ESLint + Prettier
 
 - No hay App Service, endpoint `/jobs/run` de App Service, `x-api-key` ni `/health`. El HTTP trigger manual usa la autenticación nativa de Functions.
 - En Azure el filesystem es efímero: `AZURE_STORAGE_CONNECTION_STRING` es obligatorio en producción.
+- **Bumeran** descarga su sitemap diario y lee el JSON-LD de cada aviso. Si el portal devuelve el shell JavaScript o un reto anti-bot, la corrida lo reporta como `blocked` y los demás portales siguen funcionando.
 - Si Azure bloquea SMTP saliente, se puede reemplazar `EmailService` por una API HTTPS (Resend/SendGrid) sin tocar el resto del pipeline.
 - Ver `ADR/0001-simplicidad-sin-sobreingenieria.md` y `ADR/0002-azure-function-unica.md`.

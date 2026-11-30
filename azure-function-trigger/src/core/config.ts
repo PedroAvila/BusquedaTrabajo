@@ -14,6 +14,7 @@ export interface AppConfig {
   sendEmailWhenEmpty: boolean;
   requestTimeoutMs: number;
   enableDirectScrapers: boolean;
+  enableBumeran: boolean;
   jsearchApiKey: string;
   azureStorageConnectionString: string;
   azureTableName: string;
@@ -62,6 +63,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     sendEmailWhenEmpty: readBoolean(env, 'SEND_EMAIL_WHEN_EMPTY', false),
     requestTimeoutMs: readNumber(env, 'REQUEST_TIMEOUT_MS', 15000),
     enableDirectScrapers: readBoolean(env, 'ENABLE_DIRECT_SCRAPERS', false),
+    enableBumeran: readBoolean(env, 'ENABLE_BUMERAN', true),
     jsearchApiKey: readString(env, 'JSEARCH_API_KEY', ''),
     azureStorageConnectionString: readString(
       env,

@@ -8,6 +8,7 @@ describe('config', () => {
     expect(config.minMatchScore).toBe(45);
     expect(config.maxJobsInEmail).toBe(25);
     expect(config.requestTimeoutMs).toBe(15000);
+    expect(config.enableBumeran).toBe(true);
     expect(config.smtp.host).toBe('smtp.gmail.com');
     expect(config.smtp.port).toBe(465);
     expect(config.smtp.secure).toBe(true);
@@ -21,6 +22,7 @@ describe('config', () => {
       SMTP_PORT: '587',
       SMTP_SECURE: 'false',
       ENABLE_DIRECT_SCRAPERS: 'true',
+      ENABLE_BUMERAN: 'false',
     });
 
     expect(config.dryRun).toBe(false);
@@ -29,6 +31,7 @@ describe('config', () => {
     expect(config.smtp.port).toBe(587);
     expect(config.smtp.secure).toBe(false);
     expect(config.enableDirectScrapers).toBe(true);
+    expect(config.enableBumeran).toBe(false);
   });
 
   it('requires SMTP credentials when DRY_RUN=false', () => {
