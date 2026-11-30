@@ -33,9 +33,10 @@ const DETAIL_DELAY_MS = 200;
  * page. The pattern, mixed with the age filter, keeps the run small.
  */
 const RELEVANT_SLUG_PATTERN = new RegExp(
-  '(?:^|[-/])(?:net|dotnet|csharp|c-sharp|azure|backend|back-end|' +
-    'fullstack|full-stack|node|nodejs|node-js|nestjs|nest-js|typescript|' +
-    'devops|cloud|software|developer|desarrollador|programador)(?=[-/.]|$)',
+  '(?:^|[-/])(?:net|dotnet|asp-net|net-core|csharp|c-sharp|azure|' +
+    'backend|back-end|fullstack|full-stack|node|nodejs|node-js|nestjs|' +
+    'nest-js|nest|typescript|devops|cloud|software|developer|desarrollador|' +
+    'programador)(?=[-/.]|$)',
   'i',
 );
 

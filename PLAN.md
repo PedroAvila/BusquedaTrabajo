@@ -37,6 +37,7 @@ azure-function-trigger/
 │       ├── run-job-search.ts
 │       ├── job-search.service.ts
 │       ├── candidate-profile.config.ts
+│       ├── search-queries.config.ts
 │       ├── providers/
 │       ├── matching/
 │       ├── storage/
@@ -81,7 +82,7 @@ Timer / HTTP
 
 ```text
 ✅ npm run build
-✅ npm test        (37 tests)
+✅ npm test        (56 tests)
 ✅ npm run lint
 ```
 

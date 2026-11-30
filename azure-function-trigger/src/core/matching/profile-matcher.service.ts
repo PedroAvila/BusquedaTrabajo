@@ -16,7 +16,7 @@ export class ProfileMatcherService {
    * Returns true if the job title or description contains any hard exclusion.
    */
   private isExcluded(title: string, description: string): boolean {
-    const haystack = `${title} ${description}`.toLowerCase();
+    const haystack = `${title} ${description}`;
     for (const pattern of CANDIDATE_PROFILE.excludedTitlePatterns) {
       if (pattern.test(title)) return true;
     }
@@ -34,16 +34,37 @@ export class ProfileMatcherService {
     );
   }
 
+  private jobText(job: NormalizedJob): string {
+    return `${job.raw.title} ${job.raw.tags.join(' ')} ${job.cleanDescription}`;
+  }
+
+  /**
+   * The profile requires at least one real stack keyword. Bonuses such as
+   * Azure, SQL Server or Docker alone must not let an infra/DBA role through.
+   */
+  private hasRequiredStack(job: NormalizedJob): boolean {
+    const haystack = this.jobText(job);
+    return CANDIDATE_PROFILE.mustHaveKeywords.some(
+      (kw) =>
+        kw.required && kw.patterns.some((pattern) => pattern.test(haystack)),
+    );
+  }
+
+  private titleHasStack(title: string): boolean {
+    return CANDIDATE_PROFILE.mustHaveKeywords.some(
+      (kw) => kw.required && kw.patterns.some((pattern) => pattern.test(title)),
+    );
+  }
+
   score(job: NormalizedJob): ScoredJob {
-    const haystack = `${job.raw.title} ${job.raw.tags.join(' ')} ${job.cleanDescription}`;
+    const haystack = this.jobText(job);
     const matchedSkills: string[] = [];
     let total = 0;
 
     const allKeywordGroups = [
-      CANDIDATE_PROFILE.coreKeywords,
-      CANDIDATE_PROFILE.cloudKeywords,
-      CANDIDATE_PROFILE.secondaryAndDataKeywords,
-      CANDIDATE_PROFILE.seniorityAndDomainKeywords,
+      CANDIDATE_PROFILE.mustHaveKeywords,
+      CANDIDATE_PROFILE.bonusKeywords,
+      CANDIDATE_PROFILE.contextKeywords,
     ];
 
     for (const group of allKeywordGroups) {
@@ -53,6 +74,15 @@ export class ProfileMatcherService {
           matchedSkills.push(kw.label);
         }
       }
+    }
+
+    // Portal cards without a description rely on their title. This bonus is
+    // applied once, not per matching keyword.
+    if (this.titleHasStack(job.raw.title)) {
+      total += CANDIDATE_PROFILE.titleStackBonus;
+    }
+    if (CANDIDATE_PROFILE.titleRolePattern.test(job.raw.title)) {
+      total += CANDIDATE_PROFILE.titleRoleBonus;
     }
 
     // Cap at 100
@@ -71,6 +101,7 @@ export class ProfileMatcherService {
 
     return jobs
       .filter((j) => !this.isExcluded(j.raw.title, j.cleanDescription))
+      .filter((j) => this.hasRequiredStack(j))
       .map((j) => this.score(j))
       .filter((s) => s.isLocationOk && s.score >= minScore)
       .sort((a, b) => b.score - a.score);

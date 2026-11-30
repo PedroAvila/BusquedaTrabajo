@@ -117,4 +117,99 @@ describe('ProfileMatcherService', () => {
       expect(results[0].score).toBeGreaterThanOrEqual(results[1].score);
     }
   });
+
+  it('matches Nest.js and Node.js spelling variants', () => {
+    const job = makeJob({
+      title: 'Senior Nest.js / Node.js Developer',
+      description:
+        'Nest.js, NodeJS and TypeScript. Design of APIs REST. Remote LATAM.',
+      location: 'Remote LATAM',
+    });
+    const result = service.score(job);
+
+    expect(result.matchedSkills).toEqual(
+      expect.arrayContaining(['NestJS', 'Node.js', 'TypeScript', 'REST API']),
+    );
+    expect(result.score).toBeGreaterThanOrEqual(45);
+  });
+
+  it('keeps a bare Node backend role', () => {
+    const job = makeJob({
+      title: 'Backend Engineer',
+      description: 'Node, TypeScript and REST APIs. Remote LATAM.',
+      location: 'Remote LATAM',
+    });
+    const results = service.filter([job]);
+
+    expect(results).toHaveLength(1);
+    expect(results[0].matchedSkills).toContain('Node (solo)');
+    expect(results[0].score).toBeGreaterThanOrEqual(45);
+  });
+
+  it('accepts title-only cards when the title names a must-have stack', () => {
+    const job = makeJob({
+      title: 'C# Developer',
+      description: '',
+      location: 'Remote',
+    });
+    const results = service.filter([job]);
+
+    expect(results).toHaveLength(1);
+    expect(results[0].score).toBeGreaterThanOrEqual(45);
+  });
+
+  it('rejects Azure-only roles without a backend stack', () => {
+    const job = makeJob({
+      title: 'Azure DevOps Engineer',
+      description:
+        'Azure Functions, App Service, API Management, Blob Storage, Docker, microservices and SQL Server.',
+      location: 'Remote',
+    });
+
+    expect(service.filter([job])).toHaveLength(0);
+  });
+
+  it('rejects SQL Server DBA roles', () => {
+    const job = makeJob({
+      title: 'SQL Server DBA',
+      description: 'SQL Server, T-SQL, Azure, Docker and microservices.',
+      location: 'Remote',
+    });
+
+    expect(service.filter([job])).toHaveLength(0);
+  });
+
+  it('rejects QA automation roles even when C# appears', () => {
+    const job = makeJob({
+      title: 'Senior QA Automation Engineer',
+      description: 'C#, .NET, Azure and SQL Server test automation.',
+      location: 'Remote',
+    });
+
+    expect(service.filter([job])).toHaveLength(0);
+  });
+
+  it('accepts a generic backend title when the description names the stack', () => {
+    const job = makeJob({
+      title: 'Backend Developer',
+      description: 'C# .NET Core, Azure and SQL Server. Remote LATAM.',
+      location: 'Remote LATAM',
+    });
+    const results = service.filter([job]);
+
+    expect(results).toHaveLength(1);
+    expect(results[0].matchedSkills).toEqual(
+      expect.arrayContaining(['C#', '.NET', 'Azure', 'SQL Server']),
+    );
+  });
+
+  it('rejects a frontend TypeScript role', () => {
+    const job = makeJob({
+      title: 'Frontend TypeScript Developer',
+      description: 'React, TypeScript, REST API and Docker. Remote.',
+      location: 'Remote',
+    });
+
+    expect(service.filter([job])).toHaveLength(0);
+  });
 });

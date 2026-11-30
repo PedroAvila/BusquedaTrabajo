@@ -65,6 +65,7 @@ azure-function-trigger/src/
     ├── run-job-search.ts           # Punto de entrada compartido
     ├── job-search.service.ts       # Orquestador del pipeline
     ├── candidate-profile.config.ts # Perfil técnico ponderado
+    ├── search-queries.config.ts    # Catálogo de búsquedas por stack y portal
     ├── providers/                  # Un adaptador por portal
     ├── matching/                   # Normalización, scoring y contactos
     ├── storage/                    # Azure Table Storage + fallback JSON
@@ -131,27 +132,64 @@ Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y 
 
 **Bumeran** publica un sitemap diario de avisos y renderiza sus páginas para agentes de búsqueda. El proveedor descarga el sitemap, prefiltra por tecnología y antigüedad y luego lee el `JobPosting` JSON-LD de cada detalle. Si el portal devuelve el shell JavaScript o un reto anti-bot, el proveedor queda como `blocked` y no afecta a los demás.
 
+### Consultas por portal
+
+`src/core/search-queries.config.ts` es la fuente única de verdad. No se hardcodean búsquedas dentro de los providers.
+
+| Portal | Formato | Consultas |
+|---|---|---|
+| **LinkedIn** | `keywords` con frases exactas entre comillas | `.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer` |
+| **JSearch** | Texto libre con filtro remoto | 4 queries EN/ES, cuota diaria controlada |
+| **Computrabajo** | Slug: `/trabajo-de-{slug}-en-remoto` | `net`, `c-sharp`, `node-js`, `nestjs`, `typescript`, `backend` |
+| **GetOnBoard** | `/api/v0/search/jobs?query=...` | `c#`, `nestjs`, `node.js`, `typescript`, `backend`, `desarrollador backend` |
+| **Bumeran** | Sitemap + regex de slugs | `net`, `dotnet`, `asp-net`, `net-core`, `csharp`, `node`, `nodejs`, `node-js`, `nestjs`, `nest-js`, `nest`, `typescript`, `backend` |
+
+Notas:
+
+- **LinkedIn** no expone descripción en las tarjetas guest, por eso solo se consultan títulos con stack. Las tarjetas sin descripción se puntúan con el bonus de stack en el título.
+- **JSearch** usa 4 queries para no agotar la cuota gratuita (≈120 requests/mes).
+- **Computrabajo** y **LinkedIn** esperan entre requests y toleran fallos parciales; un bloqueo no cancela las demás consultas.
+- **GetOnBoard** devuelve descripciones completas, así que admite queries genéricas de backend. La consulta `dotnet` devuelve cero; se usa `c#`.
+- **Bumeran** no acepta búsquedas por texto: su cobertura depende del regex de slugs del sitemap.
+
 ---
 
 ## 6. Motor de puntuación
 
 Cada vacante recibe un puntaje de **0 a 100**:
 
-| Categoría | Ejemplos | Peso |
+| Grupo | Keywords | Peso |
 |---|---|---|
-| **Core Microsoft / Backend** | C#, .NET, .NET Core, ASP.NET, Microservices | Alto (22 pts) |
-| **Azure** | Azure, Functions, App Service, API Management, Storage | Alto/Medio |
-| **Backend secundario** | NestJS, Node.js, TypeScript, Express, Fastify, EF, LINQ, REST | Medio |
-| **Bases de datos** | SQL Server, Oracle, MySQL | Medio |
-| **Seniority / Dominio** | Senior, Lead, Architect, Banking, Insurance, ERP | Bonus |
-| **Modalidad** | Remote, Remoto, LATAM, USA, Worldwide | Requerido |
+| **Must-have** | C# | 22 |
+| **Must-have** | .NET / .NET Core / .NET Framework | 22 |
+| **Must-have** | ASP.NET / Web API | 10 |
+| **Must-have** | NestJS / Nest.js | 18 |
+| **Must-have** | Node.js / NodeJS | 14 |
+| **Must-have** | Node (sin `.js`) | 14 |
+| **Must-have** | TypeScript | 10 |
+| **Bonus** | Azure | 12 |
+| **Bonus** | Azure Functions / App Service / API Management / Storage | 10 / 8 / 7 / 8 |
+| **Bonus** | SQL Server / T-SQL | 9 |
+| **Bonus** | Microservices / Microservicios | 8 |
+| **Bonus** | REST API / APIs REST | 8 |
+| **Bonus** | Entity Framework / LINQ / Dapper | 8 |
+| **Bonus** | MySQL / Oracle / PL-SQL | 7 |
+| **Bonus** | Docker | 6 |
+| **Contexto** | Backend / Clean Architecture | 10 |
+| **Contexto** | Senior / Lead / Principal | 8 |
+| **Contexto** | Banking / Fintech / Insurance / ERP | 6 |
+| **Título** | Stack must-have presente en el título | +25 |
+| **Título** | Developer / Engineer / Desarrollador / Programador | +8 |
 
 Filtros:
 
-1. Se descartan `Junior`, `Trainee`, `Intern`, `Practicante`, etc.
-2. Se descartan ofertas presenciales fuera de región o con restricciones incompatibles.
-3. Solo pasan las vacantes con **score ≥ `MIN_MATCH_SCORE`** (45 por defecto).
-4. Se ordenan de mayor a menor score.
+1. Se descartan `Junior`, `Trainee`, `Intern`, `Practicante`, `Frontend`, `QA`, `Tester`, `DevOps`, `SRE` y `DBA`.
+2. **Gate de stack:** la oferta debe mencionar al menos un must-have (C#, .NET, ASP.NET, NestJS, Node o TypeScript). Una oferta solo-Azure o solo-SQL no pasa aunque sume bonus.
+3. Se descartan ofertas presenciales fuera de región o con restricciones incompatibles.
+4. Solo pasan las vacantes con **score ≥ `MIN_MATCH_SCORE`** (45 por defecto).
+5. Se ordenan de mayor a menor score.
+
+El bonus de título existe porque LinkedIn y otros portales entregan tarjetas sin descripción: si el título dice `C# Developer` o `Node.js Developer`, la señal de stack es suficientemente fuerte para no perder la vacante.
 
 ---
 
@@ -270,7 +308,7 @@ Se eliminó App Service y el runtime de NestJS:
 
 ```text
 ✅ npm run build   → Compilación TypeScript sin errores
-✅ npm test        → 37/37 tests pasan
+✅ npm test        → 56/56 tests pasan
 ✅ npm run lint    → ESLint + Prettier sin errores
 ✅ func start      → Timer y HTTP trigger cargan; corrida real de humo completada
                      (507 vacantes leídas, 496 únicas, 20 sobre el umbral)
@@ -284,6 +322,9 @@ Suites:
 - `test/job-search.service.spec.ts`
 - `test/config.spec.ts`
 - `test/bumeran.provider.spec.ts`
+- `test/search-queries.spec.ts`
+- `test/getonboard.provider.spec.ts`
+- `test/computrabajo.provider.spec.ts`
 
 ---
 

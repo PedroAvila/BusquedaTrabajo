@@ -20,7 +20,7 @@ Azure Function App (Consumption, Node 22+)
        ├── Proveedores (Remotive, RemoteOK, Himalayas, Jobicy,
        │   WeWorkRemotely, GetOnBoard, Bumeran, JSearch*, LinkedIn*, Computrabajo*)
        ├── Normalización + deduplicación
-       ├── ProfileMatcher (C#/.NET/Azure/Microservices/Remote)
+       ├── ProfileMatcher (gate must-have + C#/.NET/Node/Azure/Remote)
        ├── Azure Table Storage (vacantes ya enviadas)
        └── Gmail SMTP (Nodemailer) → correo HTML
 ```
@@ -36,6 +36,8 @@ D:\BusquedaTrabajo\
 │   │   ├── functions/             # Timer + HTTP manual
 │   │   └── core/
 │   │       ├── config.ts
+│   │       ├── candidate-profile.config.ts
+│   │       ├── search-queries.config.ts
 │   │       ├── composition-root.ts
 │   │       ├── job-search.service.ts
 │   │       ├── run-job-search.ts
@@ -138,6 +140,18 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 | `MAIL_FROM` | Remitente | `Job Search Bot <SMTP_USER>` |
 | `MAIL_TO` | Destino | `SMTP_USER` |
 
+## Búsquedas y scoring
+
+Las queries viven en **`src/core/search-queries.config.ts`** (fuente única de verdad). Cada portal usa su formato:
+
+- **LinkedIn:** frases exactas con comillas (`.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer`).
+- **JSearch:** 4 queries EN/ES con filtro remoto para cuidar la cuota de RapidAPI.
+- **Computrabajo:** slugs (`/trabajo-de-{slug}-en-remoto`).
+- **GetOnBoard:** búsqueda por texto (`c#`, `nestjs`, `node.js`, `typescript`, `backend`).
+- **Bumeran:** sitemap + regex de slugs, porque no acepta búsqueda por texto.
+
+El `ProfileMatcher` exige al menos un **must-have** (C#, .NET, ASP.NET, NestJS, Node o TypeScript) antes de puntuar. Así se descartan ofertas solo-Azure, solo-SQL o de infraestructura. Los bonus (Azure, SQL Server, Microservices, Docker, REST API) suman, pero no abren la puerta por sí solos. Ver detalle en [DOCUMENTATION.md](DOCUMENTATION.md#6-motor-de-puntuación).
+
 ## Despliegue en Azure
 
 ### 1. Storage Account y Function App
@@ -209,7 +223,7 @@ El Timer Trigger se ejecuta todos los días a las **08:00 America/Lima** (`0 0 1
 
 ```bash
 cd azure-function-trigger
-npm test          # 37 tests
+npm test          # 56 tests
 npm run test:cov  # Cobertura
 npm run build     # Compilación TypeScript
 npm run lint      # ESLint + Prettier

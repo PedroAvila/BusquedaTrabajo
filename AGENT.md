@@ -35,6 +35,7 @@ D:\BusquedaTrabajo\
 │   │       ├── run-job-search.ts
 │   │       ├── job-search.service.ts
 │   │       ├── candidate-profile.config.ts
+│   │       ├── search-queries.config.ts
 │   │       ├── providers/
 │   │       ├── matching/
 │   │       ├── storage/
@@ -59,6 +60,7 @@ D:\BusquedaTrabajo\
 - **Tolerancia a fallos en proveedores**: todo `fetchJobs()` debe capturar errores y devolver `ProviderFetchResult` con `status: 'blocked' | 'error'` sin propagar la excepción.
 - **Logging**: usar `createLogger(Scope.name)` de `src/core/logger.ts`, no `console.log` directo.
 - **Configuración**: leer desde `AppConfig` (`src/core/config.ts`), nunca hardcodear valores.
+- **Búsquedas**: agregar o cambiar queries solo en `src/core/search-queries.config.ts`, no dentro de los providers.
 - **Sin lógica en los handlers de Functions**: el timer y el HTTP solo llaman a `runJobSearch()`.
 - **Secretos**: nunca commitear `local.settings.json` ni credenciales.
 
@@ -66,8 +68,9 @@ D:\BusquedaTrabajo\
 
 1. Crear `src/core/providers/implementations/nombre-portal.provider.ts` implementando `JobProvider`.
 2. Usar `httpGet()` y `buildProviderFailure()` de `provider-http.helper.ts`.
-3. Registrar la clase en `src/core/composition-root.ts`.
-4. Agregar prueba unitaria en `test/`.
+3. Si el portal acepta búsqueda por texto, agregar su formato en `src/core/search-queries.config.ts`.
+4. Registrar la clase en `src/core/composition-root.ts`.
+5. Agregar prueba unitaria en `test/`.
 
 ## Comandos útiles
 
@@ -114,7 +117,7 @@ Corren con Jest y no necesitan levantar la Function.
 
 ```bash
 cd azure-function-trigger
-npm test               # 37 tests
+npm test               # 56 tests
 npm run test:cov       # Cobertura
 ```
 
