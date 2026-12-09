@@ -1,5 +1,11 @@
 import { AppConfig } from '../config';
 import { CANDIDATE_PROFILE } from '../candidate-profile.config';
+import { createLogger } from '../logger';
+import {
+  GeoDecision,
+  GeoEligibilityService,
+  GeoScope,
+} from './geo-eligibility.service';
 import { NormalizedJob } from './job-normalizer.service';
 
 export interface ScoredJob {
@@ -7,30 +13,38 @@ export interface ScoredJob {
   score: number;
   matchedSkills: string[];
   isLocationOk: boolean;
+  geo: GeoDecision;
 }
 
-export class ProfileMatcherService {
-  constructor(private readonly config: Pick<AppConfig, 'minMatchScore'>) {}
+const GEO_PRIORITY: Record<GeoScope, number> = {
+  'peru-hybrid': 0,
+  'latam-remote': 1,
+  'international-remote': 2,
+  unverified: 3,
+  ineligible: 4,
+};
 
-  /**
-   * Returns true if the job title or description contains any hard exclusion.
-   */
-  private isExcluded(title: string, description: string): boolean {
-    const haystack = `${title} ${description}`;
-    for (const pattern of CANDIDATE_PROFILE.excludedTitlePatterns) {
-      if (pattern.test(title)) return true;
-    }
-    for (const pattern of CANDIDATE_PROFILE.disallowedLocationPatterns) {
-      if (pattern.test(haystack)) return true;
-    }
-    return false;
+export class ProfileMatcherService {
+  private readonly geo: GeoEligibilityService;
+  private readonly logger = createLogger(ProfileMatcherService.name);
+
+  constructor(
+    private readonly config: Pick<
+      AppConfig,
+      'minMatchScore' | 'allowUnverifiedForeignRemote'
+    >,
+  ) {
+    this.geo = new GeoEligibilityService(
+      Boolean(config.allowUnverifiedForeignRemote),
+    );
   }
 
-  private isLocationOk(job: NormalizedJob): boolean {
-    const haystack = `${job.raw.location} ${job.raw.remoteType} ${job.cleanDescription}`;
-    return (
-      job.raw.remoteType === 'remote' ||
-      CANDIDATE_PROFILE.preferredLocations.some((p) => p.test(haystack))
+  /**
+   * Returns true if the job title contains any hard exclusion.
+   */
+  private isExcluded(title: string): boolean {
+    return CANDIDATE_PROFILE.excludedTitlePatterns.some((pattern) =>
+      pattern.test(title),
     );
   }
 
@@ -87,23 +101,46 @@ export class ProfileMatcherService {
 
     // Cap at 100
     const cappedScore = Math.min(total, 100);
+    const geo = this.geo.decide(job);
 
     return {
       normalized: job,
       score: cappedScore,
       matchedSkills,
-      isLocationOk: this.isLocationOk(job),
+      isLocationOk: geo.eligible,
+      geo,
     };
   }
 
   filter(jobs: NormalizedJob[]): ScoredJob[] {
     const minScore = this.config.minMatchScore;
 
-    return jobs
-      .filter((j) => !this.isExcluded(j.raw.title, j.cleanDescription))
+    const candidates = jobs
+      .filter((j) => !this.isExcluded(j.raw.title))
       .filter((j) => this.hasRequiredStack(j))
-      .map((j) => this.score(j))
-      .filter((s) => s.isLocationOk && s.score >= minScore)
-      .sort((a, b) => b.score - a.score);
+      .map((j) => this.score(j));
+
+    const rejected = candidates.filter((s) => !s.geo.eligible);
+    if (rejected.length > 0) {
+      this.logger.log(
+        `${rejected.length} ofertas descartadas por geografía (ADR-0003).`,
+      );
+      for (const job of rejected.slice(0, 20)) {
+        this.logger.log(
+          `Geo descartada: "${job.normalized.raw.title}" @ ${job.normalized.raw.company} — ${job.geo.reason}`,
+        );
+      }
+      if (rejected.length > 20) {
+        this.logger.log(`... y ${rejected.length - 20} más.`);
+      }
+    }
+
+    return candidates
+      .filter((s) => s.geo.eligible && s.score >= minScore)
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          GEO_PRIORITY[a.geo.scope] - GEO_PRIORITY[b.geo.scope],
+      );
   }
 }

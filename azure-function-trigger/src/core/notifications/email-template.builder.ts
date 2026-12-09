@@ -144,7 +144,7 @@ export class EmailTemplateBuilder {
     <h2>${job.title} <span class="score-badge">${scored.score}%</span></h2>
     <div class="meta">
       🏢 ${job.company} &nbsp;|&nbsp; 🌐 ${job.source} &nbsp;|&nbsp; 📍 ${job.location}
-      &nbsp;|&nbsp; ${job.remoteType === 'remote' ? '🏠 Remoto' : job.remoteType}
+      &nbsp;|&nbsp; <span title="${this.escapeAttr(scored.geo.reason)}">${this.geoBadge(scored)}</span>
     </div>
   </div>
   <div class="card-body">
@@ -166,6 +166,29 @@ export class EmailTemplateBuilder {
     </div>
   </div>
 </div>`;
+  }
+
+  private geoBadge(scored: ScoredJob): string {
+    switch (scored.geo.scope) {
+      case 'peru-hybrid':
+        return '🇵🇪 Híbrido Perú';
+      case 'latam-remote':
+        return '🏠 Remoto LATAM';
+      case 'international-remote':
+        return '🌎 Remoto internacional';
+      case 'unverified':
+        return '⚠️ Verificar elegibilidad';
+      default:
+        return '🚫 No elegible';
+    }
+  }
+
+  private escapeAttr(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   }
 
   private buildProviderStatusTable(results: ProviderFetchResult[]): string {

@@ -1,7 +1,11 @@
 import {
+  ADZUNA_COUNTRIES,
   buildComputrabajoUrl,
+  COMPUTRABAJO_LIMA_SLUGS,
+  COMPUTRABAJO_SEARCHES,
   COMPUTRABAJO_SLUGS,
   GETONBOARD_QUERIES,
+  JOBICY_GEOS,
   JSEARCH_QUERIES,
   LINKEDIN_QUERIES,
   QUERY_CATALOG,
@@ -57,13 +61,8 @@ describe('search query catalog', () => {
     }
   });
 
-  it('keeps every portal list unique and free of typos', () => {
-    const lists = [
-      LINKEDIN_QUERIES,
-      JSEARCH_QUERIES,
-      GETONBOARD_QUERIES,
-      COMPUTRABAJO_SLUGS,
-    ];
+  it('keeps string portal lists unique and free of typos', () => {
+    const lists = [LINKEDIN_QUERIES, GETONBOARD_QUERIES, COMPUTRABAJO_SLUGS];
 
     for (const list of lists) {
       expect(list.length).toBeGreaterThan(0);
@@ -74,12 +73,15 @@ describe('search query catalog', () => {
     }
   });
 
-  it('builds the Computrabajo slug URLs', () => {
+  it('builds remote and Lima Computrabajo URLs', () => {
     expect(buildComputrabajoUrl('nestjs')).toBe(
       'https://pe.computrabajo.com/trabajo-de-nestjs-en-remoto',
     );
     expect(buildComputrabajoUrl('node-js')).toBe(
       'https://pe.computrabajo.com/trabajo-de-node-js-en-remoto',
+    );
+    expect(buildComputrabajoUrl('net', 'lima')).toBe(
+      'https://pe.computrabajo.com/trabajo-de-net-en-lima',
     );
     expect(COMPUTRABAJO_SLUGS).toEqual(
       expect.arrayContaining([
@@ -91,10 +93,32 @@ describe('search query catalog', () => {
         'backend',
       ]),
     );
+    expect(COMPUTRABAJO_LIMA_SLUGS).toEqual(
+      expect.arrayContaining(['net', 'c-sharp', 'backend']),
+    );
+    expect(
+      COMPUTRABAJO_SEARCHES.some((search) => search.scope === 'lima'),
+    ).toBe(true);
   });
 
-  it('keeps both English and Spanish JSearch queries', () => {
-    expect(JSEARCH_QUERIES.some((query) => /remote/i.test(query))).toBe(true);
-    expect(JSEARCH_QUERIES.some((query) => /remoto/i.test(query))).toBe(true);
+  it('keeps JSearch queries remote-oriented and country-aware', () => {
+    const keys = JSEARCH_QUERIES.map(
+      (query) => `${query.country ?? 'global'}::${query.text}`,
+    );
+
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(JSEARCH_QUERIES.some((query) => /remote/i.test(query.text))).toBe(
+      true,
+    );
+    expect(JSEARCH_QUERIES.some((query) => query.country === 'ie')).toBe(true);
+    expect(JSEARCH_QUERIES.some((query) => query.country === 'ee')).toBe(true);
+    expect(JSEARCH_QUERIES.some((query) => query.country === 'mt')).toBe(true);
+  });
+
+  it('covers LATAM and Europe with Jobicy and the target countries with Adzuna', () => {
+    expect(JOBICY_GEOS).toEqual(expect.arrayContaining(['latam', 'europe']));
+    expect(ADZUNA_COUNTRIES).toEqual(
+      expect.arrayContaining(['gb', 'de', 'fr', 'pl', 'au', 'ca', 'us']),
+    );
   });
 });

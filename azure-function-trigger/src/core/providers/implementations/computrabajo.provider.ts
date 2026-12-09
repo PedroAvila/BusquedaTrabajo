@@ -2,7 +2,7 @@ import * as cheerio from 'cheerio';
 import { AppConfig } from '../../config';
 import {
   buildComputrabajoUrl,
-  COMPUTRABAJO_SLUGS,
+  COMPUTRABAJO_SEARCHES,
 } from '../../search-queries.config';
 import {
   JobProvider,
@@ -133,10 +133,10 @@ export class ComputrabajoProvider implements JobProvider {
     let lastError: unknown;
 
     try {
-      for (const [index, slug] of COMPUTRABAJO_SLUGS.entries()) {
+      for (const [index, search] of COMPUTRABAJO_SEARCHES.entries()) {
         try {
           const html = await httpGet<string>(
-            buildComputrabajoUrl(slug),
+            buildComputrabajoUrl(search.slug, search.scope),
             timeoutMs,
             { responseType: 'text' },
           );
@@ -156,7 +156,7 @@ export class ComputrabajoProvider implements JobProvider {
           lastError = error;
         }
 
-        if (index < COMPUTRABAJO_SLUGS.length - 1) {
+        if (index < COMPUTRABAJO_SEARCHES.length - 1) {
           await delay(QUERY_DELAY_MS);
         }
       }
@@ -166,7 +166,7 @@ export class ComputrabajoProvider implements JobProvider {
           source: this.name,
           status: 'blocked',
           jobs: [],
-          message: `Computrabajo returned an anti-bot challenge for ${blockedQueries}/${COMPUTRABAJO_SLUGS.length} queries.`,
+          message: `Computrabajo returned an anti-bot challenge for ${blockedQueries}/${COMPUTRABAJO_SEARCHES.length} queries.`,
         };
       }
 
@@ -177,12 +177,12 @@ export class ComputrabajoProvider implements JobProvider {
       const warnings: string[] = [];
       if (blockedQueries > 0) {
         warnings.push(
-          `${blockedQueries}/${COMPUTRABAJO_SLUGS.length} queries were blocked.`,
+          `${blockedQueries}/${COMPUTRABAJO_SEARCHES.length} queries were blocked.`,
         );
       }
       if (failedQueries > 0) {
         warnings.push(
-          `${failedQueries}/${COMPUTRABAJO_SLUGS.length} queries failed.`,
+          `${failedQueries}/${COMPUTRABAJO_SEARCHES.length} queries failed.`,
         );
       }
 

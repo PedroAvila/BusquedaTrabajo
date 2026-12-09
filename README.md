@@ -18,14 +18,17 @@ Azure Function App (Consumption, Node 22+)
 └── runJobSearch()
        ├── Configuración + validación
        ├── Proveedores (Remotive, RemoteOK, Himalayas, Jobicy,
-       │   WeWorkRemotely, GetOnBoard, Bumeran, JSearch*, LinkedIn*, Computrabajo*)
+       │   WeWorkRemotely, WorkingNomads, GetOnBoard, Bumeran,
+       │   Arbeitnow, JobTech, NAV, Landing.jobs, Adzuna*,
+       │   JSearch*, LinkedIn*, Computrabajo*)
        ├── Normalización + deduplicación
-       ├── ProfileMatcher (gate must-have + C#/.NET/Node/Azure/Remote)
+       ├── ProfileMatcher (gate must-have + geo ADR-0003 + score)
        ├── Azure Table Storage (vacantes ya enviadas)
        └── Gmail SMTP (Nodemailer) → correo HTML
 ```
 
-`*` Proveedores opcionales.
+`*` Proveedores opcionales (Adzuna requiere API keys; JSearch requiere RapidAPI;
+LinkedIn/Computrabajo requieren `ENABLE_DIRECT_SCRAPERS=true`).
 
 ## Estructura del proyecto
 
@@ -131,7 +134,10 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 | `REQUEST_TIMEOUT_MS` | Timeout por portal | `15000` |
 | `ENABLE_DIRECT_SCRAPERS` | Activa LinkedIn/Computrabajo directos | `false` |
 | `ENABLE_BUMERAN` | Activa Bumeran (Perú) | `true` |
-| `JSEARCH_API_KEY` | RapidAPI JSearch (LinkedIn/Indeed) | vacío = desactivado |
+| `ALLOW_UNVERIFIED_FOREIGN_REMOTE` | Acepta "Remote - país objetivo" sin confirmar que admita Perú | `false` |
+| `JSEARCH_API_KEY` | RapidAPI JSearch (LinkedIn/Indeed/Google Jobs) | vacío = desactivado |
+| `ADZUNA_APP_ID` | Adzuna app id (UK/DE/FR/PL/AU/CA/US/EU) | vacío = desactivado |
+| `ADZUNA_APP_KEY` | Adzuna app key | vacío = desactivado |
 | `SMTP_HOST` | Servidor SMTP | `smtp.gmail.com` |
 | `SMTP_PORT` | Puerto SMTP | `465` |
 | `SMTP_SECURE` | TLS directo | `true` |
@@ -145,12 +151,20 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 Las queries viven en **`src/core/search-queries.config.ts`** (fuente única de verdad). Cada portal usa su formato:
 
 - **LinkedIn:** frases exactas con comillas (`.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer`).
-- **JSearch:** 4 queries EN/ES con filtro remoto para cuidar la cuota de RapidAPI.
-- **Computrabajo:** slugs (`/trabajo-de-{slug}-en-remoto`).
+- **JSearch:** 5 queries con `remote_jobs_only`; dos globales/LATAM y tres por país (`ie`, `ee`, `mt`) para cubrir los huecos de Adzuna.
+- **Computrabajo:** slugs remotos (`/trabajo-de-{slug}-en-remoto`) y de Lima (`/trabajo-de-{slug}-en-lima`) para capturar híbridas.
 - **GetOnBoard:** búsqueda por texto (`c#`, `nestjs`, `node.js`, `typescript`, `backend`).
 - **Bumeran:** sitemap + regex de slugs, porque no acepta búsqueda por texto.
+- **Jobicy:** dos consultas por `geo` (`latam`, `europe`).
+- **JobTech / NAV:** consultas en inglés y en el idioma local (`.NET`, `backend`, `utvikler`).
+- **Adzuna:** `.NET` por país (`gb`, `de`, `fr`, `nl`, `pl`, `au`, `ca`, `us`, `es`, `it`, `at`, `be`, `ch`).
 
-El `ProfileMatcher` exige al menos un **must-have** (C#, .NET, ASP.NET, NestJS, Node o TypeScript) antes de puntuar. Así se descartan ofertas solo-Azure, solo-SQL o de infraestructura. Los bonus (Azure, SQL Server, Microservices, Docker, REST API) suman, pero no abren la puerta por sí solos. Ver detalle en [DOCUMENTATION.md](DOCUMENTATION.md#6-motor-de-puntuación).
+El `ProfileMatcher` aplica dos gates antes de puntuar:
+
+1. **Stack**: al menos un must-have (C#, .NET, ASP.NET, NestJS, Node o TypeScript).
+2. **Geografía (ADR-0003)**: en Perú se acepta remoto e híbrido en Lima/Callao; fuera de Perú solo remoto y solo si la oferta admite Perú/LATAM/worldwide. Se excluyen presenciales y "remotos" que exigen residencia en el extranjero.
+
+Los bonus (Azure, SQL Server, Microservices, Docker, REST API) suman, pero no abren la puerta por sí solos. Ver detalle en [DOCUMENTATION.md](DOCUMENTATION.md#6-motor-de-puntuación).
 
 ## Despliegue en Azure
 
@@ -190,7 +204,10 @@ az functionapp config appsettings set --name fn-jobbot-trigger --resource-group 
   SEND_EMAIL_WHEN_EMPTY=false \
   REQUEST_TIMEOUT_MS=15000 \
   ENABLE_DIRECT_SCRAPERS=false \
-  ENABLE_BUMERAN=true
+  ENABLE_BUMERAN=true \
+  ALLOW_UNVERIFIED_FOREIGN_REMOTE=false \
+  ADZUNA_APP_ID="<adzuna-app-id>" \
+  ADZUNA_APP_KEY="<adzuna-app-key>"
 ```
 
 ### 3. Deploy
@@ -223,7 +240,7 @@ El Timer Trigger se ejecuta todos los días a las **08:00 America/Lima** (`0 0 1
 
 ```bash
 cd azure-function-trigger
-npm test          # 56 tests
+npm test          # 85 tests
 npm run test:cov  # Cobertura
 npm run build     # Compilación TypeScript
 npm run lint      # ESLint + Prettier
@@ -233,8 +250,10 @@ npm run lint      # ESLint + Prettier
 
 1. Crear `src/core/providers/implementations/nombre-portal.provider.ts` implementando `JobProvider`.
 2. Usar `httpGet()` y `buildProviderFailure()` de `provider-http.helper.ts`.
-3. Registrarlo en `src/core/composition-root.ts`.
-4. Agregar prueba en `test/`.
+3. Si el portal acepta búsqueda por texto, agregar el formato en `src/core/search-queries.config.ts`.
+4. Registrar la clase en `src/core/composition-root.ts`.
+5. Agregar prueba en `test/`.
+6. No agregar filtros de ubicación en el provider: eso lo resuelve `GeoEligibilityService` (ADR-0003).
 
 ## Notas
 
@@ -242,4 +261,4 @@ npm run lint      # ESLint + Prettier
 - En Azure el filesystem es efímero: `AZURE_STORAGE_CONNECTION_STRING` es obligatorio en producción.
 - **Bumeran** descarga su sitemap diario y lee el JSON-LD de cada aviso. Si el portal devuelve el shell JavaScript o un reto anti-bot, la corrida lo reporta como `blocked` y los demás portales siguen funcionando.
 - Si Azure bloquea SMTP saliente, se puede reemplazar `EmailService` por una API HTTPS (Resend/SendGrid) sin tocar el resto del pipeline.
-- Ver `ADR/0001-simplicidad-sin-sobreingenieria.md` y `ADR/0002-azure-function-unica.md`.
+- Ver `ADR/0001-simplicidad-sin-sobreingenieria.md`, `ADR/0002-azure-function-unica.md` y `ADR/0003-remoto-hibrido-base-peru.md`.

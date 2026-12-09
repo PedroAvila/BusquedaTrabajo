@@ -28,7 +28,10 @@ describe('ProfileMatcherService', () => {
   let service: ProfileMatcherService;
 
   beforeEach(() => {
-    service = new ProfileMatcherService({ minMatchScore: 45 });
+    service = new ProfileMatcherService({
+      minMatchScore: 45,
+      allowUnverifiedForeignRemote: false,
+    });
   });
 
   it('scores C# .NET Azure job highly', () => {
@@ -211,5 +214,68 @@ describe('ProfileMatcherService', () => {
     });
 
     expect(service.filter([job])).toHaveLength(0);
+  });
+
+  it('accepts a hybrid C# role in Lima', () => {
+    const job = makeJob({
+      title: 'Senior .NET Developer',
+      description: 'C# .NET Core, Azure and SQL Server.',
+      location: 'San Isidro, Lima',
+      remoteType: 'hybrid',
+    });
+
+    const results = service.filter([job]);
+
+    expect(results).toHaveLength(1);
+    expect(results[0].geo.scope).toBe('peru-hybrid');
+  });
+
+  it('rejects a hybrid C# role outside Lima/Callao', () => {
+    const job = makeJob({
+      title: 'Senior .NET Developer',
+      description: 'C# .NET Core, Azure and SQL Server.',
+      location: 'Arequipa, Peru',
+      remoteType: 'hybrid',
+    });
+
+    expect(service.filter([job])).toHaveLength(0);
+  });
+
+  it('rejects an ambiguous "Remote - USA" offer', () => {
+    const job = makeJob({
+      title: 'Senior .NET Developer',
+      description: 'C# .NET Core, Azure and SQL Server.',
+      location: 'Remote - USA',
+    });
+
+    const results = service.filter([job]);
+
+    expect(results).toHaveLength(0);
+    expect(service.score(job).geo.scope).toBe('unverified');
+  });
+
+  it('accepts a German remote role open worldwide', () => {
+    const job = makeJob({
+      title: 'Senior .NET Developer',
+      description:
+        'C# .NET Core, Azure and SQL Server. Work from anywhere in the world.',
+      location: 'Remote - Germany',
+    });
+
+    const results = service.filter([job]);
+
+    expect(results).toHaveLength(1);
+    expect(results[0].geo.scope).toBe('international-remote');
+  });
+
+  it('rejects a remote role that requires Canadian residency', () => {
+    const job = makeJob({
+      title: 'Senior .NET Developer',
+      description: 'C# .NET Core, Azure and SQL Server. Must reside in Canada.',
+      location: 'Remote - Canada',
+    });
+
+    expect(service.filter([job])).toHaveLength(0);
+    expect(service.score(job).geo.scope).toBe('ineligible');
   });
 });

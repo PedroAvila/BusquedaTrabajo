@@ -5,7 +5,7 @@
 
 ## Qué hace este proyecto
 
-Una **Azure Function (Node.js/TypeScript)** que busca vacantes de trabajo diariamente en múltiples portales, filtra las que coinciden con el perfil de **Pedro Ávila** (Senior .NET/C#/Azure backend developer, remoto LATAM/USA), evita reenviar las ya enviadas y manda un correo HTML con resumen, links de postulación y datos de contacto.
+Una **Azure Function (Node.js/TypeScript)** que busca vacantes de trabajo diariamente en múltiples portales, filtra las que coinciden con el perfil de **Pedro Ávila** (Senior .NET/C#/Azure backend developer, con base en Lima, Perú: remoto/híbrido local y remoto internacional sin reubicación), evita reenviar las ya enviadas y manda un correo HTML con resumen, links de postulación y datos de contacto.
 
 - **Timer Trigger**: todos los días a las 08:00 America/Lima (`0 0 13 * * *` UTC).
 - **HTTP Trigger manual**: `POST /api/jobs/run`, protegido por la function key nativa de Azure Functions.
@@ -61,6 +61,7 @@ D:\BusquedaTrabajo\
 - **Logging**: usar `createLogger(Scope.name)` de `src/core/logger.ts`, no `console.log` directo.
 - **Configuración**: leer desde `AppConfig` (`src/core/config.ts`), nunca hardcodear valores.
 - **Búsquedas**: agregar o cambiar queries solo en `src/core/search-queries.config.ts`, no dentro de los providers.
+- **Geografía**: toda regla de ubicación/modalidad vive en `GEO_POLICY` (`candidate-profile.config.ts`) y se aplica en `GeoEligibilityService`. No duplicar filtros geográficos en providers ni en el matcher.
 - **Sin lógica en los handlers de Functions**: el timer y el HTTP solo llaman a `runJobSearch()`.
 - **Secretos**: nunca commitear `local.settings.json` ni credenciales.
 
@@ -108,8 +109,10 @@ curl -X POST http://localhost:7071/api/jobs/run
 | `MAIL_TO` | Correo destino |
 | `DRY_RUN` | `true` guarda HTML en disco sin enviar correo |
 | `JSEARCH_API_KEY` | Opcional; activa el agregador JSearch |
+| `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | Opcional; activa Adzuna (UK/DE/FR/PL/AU/CA/US/EU) |
 | `ENABLE_DIRECT_SCRAPERS` | Opcional; activa LinkedIn/Computrabajo directos |
 | `ENABLE_BUMERAN` | Activa Bumeran (Perú); `true` por defecto |
+| `ALLOW_UNVERIFIED_FOREIGN_REMOTE` | `true` acepta "Remote - país objetivo" sin confirmar apertura; `false` por defecto |
 
 ## Tests
 
@@ -117,13 +120,14 @@ Corren con Jest y no necesitan levantar la Function.
 
 ```bash
 cd azure-function-trigger
-npm test               # 56 tests
+npm test               # 85 tests
 npm run test:cov       # Cobertura
 ```
 
 - Providers HTTP: mocks de `axios`.
 - Storage: mocks del cliente de Azure.
 - Orquestador: providers/repositorio/email falsos.
+- Geografía: `geo-eligibility.spec.ts` cubre remoto, híbrido Lima, restricciones y ambigüedad.
 
 ## Despliegue
 

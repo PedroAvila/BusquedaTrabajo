@@ -5,6 +5,8 @@ export interface SearchQuery {
   readonly stack: QueryStack;
   readonly language: QueryLanguage;
   readonly text: string;
+  /** Optional ISO country for aggregators such as JSearch. */
+  readonly country?: string;
 }
 
 /**
@@ -76,20 +78,47 @@ export const LINKEDIN_QUERIES = [
 ];
 
 /**
- * JSearch queries are sent to a Google Jobs style parser. Four queries keep
- * us inside the common free-tier quota (4 requests/day ≈ 120/month).
+ * JSearch queries. Adzuna and the local European boards cover US/CA/UK/DE/FR/
+ * PL/AU when configured, so JSearch focuses on:
+ * - LATAM/global remote (.NET/C#).
+ * - Countries not covered by Adzuna: Ireland, Estonia and Malta.
+ * Five requests/day keeps the free RapidAPI quota (≈150/month) under control.
  */
-export const JSEARCH_QUERIES = [
-  '".NET Developer" remote LATAM',
-  '"C# Developer" remote',
-  '"NestJS Developer" remote',
-  '"Desarrollador Backend" remoto',
+export const JSEARCH_QUERIES: readonly SearchQuery[] = [
+  {
+    stack: 'dotnet',
+    language: 'en',
+    text: '".NET Developer" remote LATAM',
+  },
+  {
+    stack: 'dotnet',
+    language: 'en',
+    text: '"C# Developer" remote worldwide',
+  },
+  {
+    stack: 'backend',
+    language: 'en',
+    text: '"Backend Developer" remote',
+    country: 'ie',
+  },
+  {
+    stack: 'backend',
+    language: 'en',
+    text: '"Backend Developer" remote',
+    country: 'ee',
+  },
+  {
+    stack: 'backend',
+    language: 'en',
+    text: '"Backend Developer" remote',
+    country: 'mt',
+  },
 ];
 
 /**
  * Computrabajo does not accept a keywords parameter. Its search pages use
- * the "trabajo-de-<slug>-en-remoto" URL shape, so each stack is translated
- * into a slug instead of a quoted phrase.
+ * the "trabajo-de-<slug>-en-remoto" URL shape for remote roles and
+ * "trabajo-de-<slug>-en-lima" for Lima (where hybrid roles appear).
  */
 export const COMPUTRABAJO_SLUGS = [
   'net',
@@ -100,10 +129,27 @@ export const COMPUTRABAJO_SLUGS = [
   'backend',
 ];
 
+/** Only the core stack is searched in Lima to keep the run short. */
+export const COMPUTRABAJO_LIMA_SLUGS = ['net', 'c-sharp', 'backend'];
+
+export interface ComputrabajoSearch {
+  slug: string;
+  scope: 'remote' | 'lima';
+}
+
+export const COMPUTRABAJO_SEARCHES: readonly ComputrabajoSearch[] = [
+  ...COMPUTRABAJO_SLUGS.map((slug) => ({ slug, scope: 'remote' as const })),
+  ...COMPUTRABAJO_LIMA_SLUGS.map((slug) => ({ slug, scope: 'lima' as const })),
+];
+
 const COMPUTRABAJO_BASE_URL = 'https://pe.computrabajo.com';
 
-export function buildComputrabajoUrl(slug: string): string {
-  return `${COMPUTRABAJO_BASE_URL}/trabajo-de-${slug}-en-remoto`;
+export function buildComputrabajoUrl(
+  slug: string,
+  scope: 'remote' | 'lima' = 'remote',
+): string {
+  const suffix = scope === 'lima' ? 'lima' : 'remoto';
+  return `${COMPUTRABAJO_BASE_URL}/trabajo-de-${slug}-en-${suffix}`;
 }
 
 /**
@@ -119,3 +165,39 @@ export const GETONBOARD_QUERIES = [
   'backend',
   'desarrollador backend',
 ];
+
+/**
+ * Jobicy accepts a `geo` filter. LATAM is the candidate base; Europe is the
+ * international target. Offers that are "Europe only" are later rejected by
+ * the geo matcher unless they also mention a global opening (ADR-0003).
+ */
+export const JOBICY_GEOS = ['latam', 'europe'];
+
+/** JobTech Dev (Arbetsförmedlingen, Sweden) free-text queries. */
+export const JOBTECH_QUERIES = ['.NET', 'C#', 'backend'];
+
+/** Arbeidsplassen (NAV, Norway) free-text queries. */
+export const NAV_QUERIES = ['utvikler', '.NET'];
+
+/**
+ * Adzuna countries covering the target markets. Adzuna requires
+ * ADZUNA_APP_ID + ADZUNA_APP_KEY and is skipped when they are missing.
+ * Ireland, Malta, Estonia and Scotland are covered by JSearch/Adzuna UK.
+ */
+export const ADZUNA_COUNTRIES = [
+  'gb',
+  'de',
+  'fr',
+  'nl',
+  'pl',
+  'au',
+  'ca',
+  'us',
+  'es',
+  'it',
+  'at',
+  'be',
+  'ch',
+] as const;
+
+export const ADZUNA_QUERY = '.NET';

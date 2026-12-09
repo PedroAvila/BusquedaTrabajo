@@ -9,6 +9,9 @@ describe('config', () => {
     expect(config.maxJobsInEmail).toBe(25);
     expect(config.requestTimeoutMs).toBe(15000);
     expect(config.enableBumeran).toBe(true);
+    expect(config.allowUnverifiedForeignRemote).toBe(false);
+    expect(config.adzunaAppId).toBe('');
+    expect(config.adzunaAppKey).toBe('');
     expect(config.smtp.host).toBe('smtp.gmail.com');
     expect(config.smtp.port).toBe(465);
     expect(config.smtp.secure).toBe(true);
@@ -23,6 +26,9 @@ describe('config', () => {
       SMTP_SECURE: 'false',
       ENABLE_DIRECT_SCRAPERS: 'true',
       ENABLE_BUMERAN: 'false',
+      ALLOW_UNVERIFIED_FOREIGN_REMOTE: 'true',
+      ADZUNA_APP_ID: 'app-id',
+      ADZUNA_APP_KEY: 'app-key',
     });
 
     expect(config.dryRun).toBe(false);
@@ -32,6 +38,9 @@ describe('config', () => {
     expect(config.smtp.secure).toBe(false);
     expect(config.enableDirectScrapers).toBe(true);
     expect(config.enableBumeran).toBe(false);
+    expect(config.allowUnverifiedForeignRemote).toBe(true);
+    expect(config.adzunaAppId).toBe('app-id');
+    expect(config.adzunaAppKey).toBe('app-key');
   });
 
   it('requires SMTP credentials when DRY_RUN=false', () => {

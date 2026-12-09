@@ -15,7 +15,15 @@ export interface AppConfig {
   requestTimeoutMs: number;
   enableDirectScrapers: boolean;
   enableBumeran: boolean;
+  /**
+   * When false (default), a remote job located in a target country is only
+   * accepted if the offer explicitly says it is open to Peru/LATAM/worldwide.
+   * See ADR-0003.
+   */
+  allowUnverifiedForeignRemote: boolean;
   jsearchApiKey: string;
+  adzunaAppId: string;
+  adzunaAppKey: string;
   azureStorageConnectionString: string;
   azureTableName: string;
   localSeenJobsPath: string;
@@ -64,7 +72,14 @@ export function loadConfig(env: Env = process.env): AppConfig {
     requestTimeoutMs: readNumber(env, 'REQUEST_TIMEOUT_MS', 15000),
     enableDirectScrapers: readBoolean(env, 'ENABLE_DIRECT_SCRAPERS', false),
     enableBumeran: readBoolean(env, 'ENABLE_BUMERAN', true),
+    allowUnverifiedForeignRemote: readBoolean(
+      env,
+      'ALLOW_UNVERIFIED_FOREIGN_REMOTE',
+      false,
+    ),
     jsearchApiKey: readString(env, 'JSEARCH_API_KEY', ''),
+    adzunaAppId: readString(env, 'ADZUNA_APP_ID', ''),
+    adzunaAppKey: readString(env, 'ADZUNA_APP_KEY', ''),
     azureStorageConnectionString: readString(
       env,
       'AZURE_STORAGE_CONNECTION_STRING',

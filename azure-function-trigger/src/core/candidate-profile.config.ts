@@ -17,7 +17,9 @@ export interface WeightedKeyword {
  * - Azure (Functions, App Service, API Management, Table Storage, Blob Storage, Azure SQL)
  * - Secondary stack: NestJS, Node.js, TypeScript, Express/Fastify
  * - Databases: SQL Server, Oracle, MySQL
- * - Remote LATAM / Peru / USA, English B2
+ * - Based in Lima, Peru: remote or hybrid (Lima/Callao) in Peru.
+ * - Outside Peru: remote only, and only when the employer allows working
+ *   from Peru/LATAM (see ADR-0003).
  */
 export const CANDIDATE_PROFILE = {
   mustHaveKeywords: [
@@ -178,21 +180,6 @@ export const CANDIDATE_PROFILE = {
   titleRolePattern:
     /\b(?:developer|engineer|desarrollador(?:a)?|programador(?:a)?)\b/i,
   titleRoleBonus: 8,
-  preferredLocations: [
-    /\bremote\b/i,
-    /\bremoto\b/i,
-    /\blatam\b/i,
-    /\blatin\s*america\b/i,
-    /\bsouth\s*america\b/i,
-    /\bperu\b/i,
-    /\bperú\b/i,
-    /\busa\b/i,
-    /\bunited\s*states\b/i,
-    /\bamericas\b/i,
-    /\bworldwide\b/i,
-    /\banywhere\b/i,
-    /\bglobal\b/i,
-  ],
   excludedTitlePatterns: [
     /\bjunior\b/i,
     /\bjr\.?\b/i,
@@ -212,14 +199,286 @@ export const CANDIDATE_PROFILE = {
     /\bsre\b/i,
     /\bdba\b/i,
   ],
-  disallowedLocationPatterns: [
-    /\bon-?site\s+only\b/i,
-    /\b100%\s+presencial\b/i,
-    /\bus\s+citizens?\s+only\b/i,
-    /\bsecurity\s+clearance\b/i,
-    /\beu\s+only\b/i,
-    /\beurope\s+only\b/i,
-    /\buk\s+only\b/i,
-    /\bcanada\s+only\b/i,
+};
+
+/**
+ * Geographic policy (ADR-0003). Source of truth for where Pedro can work:
+ * - Peru: remote anywhere in the country, hybrid only in Lima/Callao.
+ * - Outside Peru: remote only, and only when the offer explicitly allows
+ *   working from Peru/LATAM or is location-agnostic.
+ * - On-site jobs are never accepted.
+ *
+ * Country lists are intentionally regex-based because portals expose country
+ * names in Spanish, English and local languages (Sverige, Norge, Deutschland).
+ */
+export interface GeoPolicy {
+  baseCountry: string;
+  baseCity: string;
+  peruLocationPatterns: RegExp[];
+  limaPatterns: RegExp[];
+  latamPatterns: RegExp[];
+  globalOpenPatterns: RegExp[];
+  globalLocationPatterns: RegExp[];
+  targetCountryPatterns: RegExp[];
+  foreignCountryPatterns: RegExp[];
+  residencyRestrictionPatterns: RegExp[];
+  relocationPatterns: RegExp[];
+}
+
+const PERU_LOCATION_PATTERNS: RegExp[] = [
+  /\bper[uú]\b/i,
+  /\bperuvian\b/i,
+  /\blima\b/i,
+  /\bcallao\b/i,
+];
+
+const LIMA_PATTERNS: RegExp[] = [
+  /\blima\b/i,
+  /\bcallao\b/i,
+  /\bsan\s+isidro\b/i,
+  /\bmiraflores\b/i,
+  /\bsantiago\s+de\s+surco\b/i,
+  /\bsurco\b/i,
+  /\bla\s+molina\b/i,
+  /\bsan\s+borja\b/i,
+  /\bjes[uú]s\s+mar[ií]a\b/i,
+  /\blince\b/i,
+  /\bpueblo\s+libre\b/i,
+  /\bmagdalena\b/i,
+  /\bbarranco\b/i,
+  /\bchorrillos\b/i,
+  /\bsan\s+miguel\b/i,
+  /\blos\s+olivos\b/i,
+  /\bindependencia\b/i,
+  /\bsanta\s+anita\b/i,
+  /\bsurquillo\b/i,
+];
+
+const LATAM_PATTERNS: RegExp[] = [
+  /\blatam\b/i,
+  /\blatin\s*america\b/i,
+  /\blatinoam[eé]rica\b/i,
+  /\bam[eé]rica\s+latina\b/i,
+  /\blateinamerika\b/i,
+  /\blatinamerika\b/i,
+  /\blatin-amerika\b/i,
+  /\bsouth\s*america\b/i,
+  /\bsudam[eé]rica\b/i,
+  /\bamericas?\b/i,
+  /\bcentral\s*america\b/i,
+  /\bcentroam[eé]rica\b/i,
+  /\bcaribbean\b/i,
+  /\bcaribe\b/i,
+];
+
+/**
+ * Only unambiguous "you can work from any country" phrases are accepted.
+ * Bare "global", "international", "anywhere" or "remote in Europe" are NOT
+ * global signals: those usually describe a company or a restricted region.
+ */
+const GLOBAL_OPEN_PATTERNS: RegExp[] = [
+  /\bworldwide\b/i,
+  /\bworld\s*-?\s*wide\b/i,
+  /\bwork(?:ing)?\s+from\s+anywhere\b/i,
+  /\bwork(?:ing)?\s+anywhere\b/i,
+  /\banywhere\s+in\s+the\s+world\b/i,
+  /\bremote\s+from\s+anywhere\b/i,
+  /\bany\s+location\b/i,
+  /\bany\s+country\b/i,
+  /\blocation\s+agnostic\b/i,
+  /\bno\s+location\s+restriction\b/i,
+  /\b(?:remote|hiring|hire|work(?:ing)?)\s+globally\b/i,
+  /\bglobally\s+(?:remote|distributed)\b/i,
+  /\bglobal\s+remote\b/i,
+  /\bdesde\s+cualquier\s+lugar\b/i,
+  /\bdesde\s+qualquer\s+lugar\b/i,
+  /\bweltweit\b/i,
+  /\bmonde\s+entier\b/i,
+];
+
+const GLOBAL_LOCATION_PATTERNS: RegExp[] = [
+  /^(?:remote\s*[-–—]?\s*)?(?:anywhere|worldwide|global)$/i,
+];
+
+const TARGET_COUNTRY_PATTERNS: RegExp[] = [
+  // USA
+  /\busa\b/i,
+  /\bUS\b/,
+  /\bu\.s\.a?\.?\b/i,
+  /\bunited\s+states\b/i,
+  /\bu\.s\.\s+based\b/i,
+  // Canada
+  /\bcanada\b/i,
+  /\bcanad[aá]\b/i,
+  // Germany
+  /\bgermany\b/i,
+  /\bdeutschland\b/i,
+  /\balemania\b/i,
+  // Sweden
+  /\bsweden\b/i,
+  /\bsverige\b/i,
+  /\bsuecia\b/i,
+  // France
+  /\bfrance\b/i,
+  /\bfrancia\b/i,
+  // United Kingdom / Scotland
+  /\bUK\b/,
+  /\bU\.K\.\b/,
+  /\bunited\s+kingdom\b/i,
+  /\bgreat\s+britain\b/i,
+  /\bengland\b/i,
+  /\bscotland\b/i,
+  /\bescocia\b/i,
+  /\binglaterra\b/i,
+  // Ireland
+  /\bireland\b/i,
+  /\birlanda\b/i,
+  // Norway
+  /\bnorway\b/i,
+  /\bnorge\b/i,
+  /\bnoruega\b/i,
+  // Australia
+  /\baustralia\b/i,
+  // Malta
+  /\bmalta\b/i,
+  // Estonia
+  /\bestonia\b/i,
+  /\beesti\b/i,
+  // Poland
+  /\bpoland\b/i,
+  /\bpolska\b/i,
+  /\bpolonia\b/i,
+  // Europe as a region
+  /\bEurope\b/i,
+  /\bEuropa\b/i,
+  /\bEU\b/,
+  /\bE\.U\.\b/,
+  /\bEEA\b/,
+  /\bSchengen\b/i,
+  /\beuropean\s+union\b/i,
+  // Rest of Europe
+  /\baustria\b/i,
+  /\b[aá]ustria\b/i,
+  /\bbelgium\b/i,
+  /\bb[eé]lgica\b/i,
+  /\bbulgaria\b/i,
+  /\bcroatia\b/i,
+  /\bcyprus\b/i,
+  /\bchipre\b/i,
+  /\bczech(?:ia)?\b/i,
+  /\bchequia\b/i,
+  /\bdenmark\b/i,
+  /\bdinamarca\b/i,
+  /\bfinland\b/i,
+  /\bfinlandia\b/i,
+  /\bgreece\b/i,
+  /\bgrecia\b/i,
+  /\bhungary\b/i,
+  /\bhungr[ií]a\b/i,
+  /\biceland\b/i,
+  /\bislandia\b/i,
+  /\bitaly\b/i,
+  /\bitalia\b/i,
+  /\blatvia\b/i,
+  /\bliechtenstein\b/i,
+  /\blithuania\b/i,
+  /\bluxembourg\b/i,
+  /\bnetherlands\b/i,
+  /\bholland\b/i,
+  /\bpa[ií]ses\s+bajos\b/i,
+  /\bportugal\b/i,
+  /\bromania\b/i,
+  /\bruman[ií]a\b/i,
+  /\bslovakia\b/i,
+  /\beslovaquia\b/i,
+  /\bslovenia\b/i,
+  /\beslovenia\b/i,
+  /\bspain\b/i,
+  /\bespa[nñ]a\b/i,
+  /\bswitzerland\b/i,
+  /\bsuiza\b/i,
+  /\bukraine\b/i,
+  /\bucrania\b/i,
+  /\bserbia\b/i,
+  /\bbosnia\b/i,
+  /\balbania\b/i,
+  /\bmontenegro\b/i,
+  /\bnorth\s+macedonia\b/i,
+  /\bmoldova\b/i,
+  /\bbelarus\b/i,
+  /\brussia\b/i,
+  /\brusia\b/i,
+];
+
+const NON_TARGET_COUNTRY_PATTERNS: RegExp[] = [
+  /\bbrazil\b/i,
+  /\bbrasil\b/i,
+  /\bmexico\b/i,
+  /\bm[eé]xico\b/i,
+  /\bcolombia\b/i,
+  /\bargentina\b/i,
+  /\bchile\b/i,
+  /\bindia\b/i,
+  /\bchina\b/i,
+  /\bjapan\b/i,
+  /\bsingapore\b/i,
+  /\bsouth\s+africa\b/i,
+  /\bnew\s+zealand\b/i,
+  /\buae\b/i,
+  /\bdubai\b/i,
+  /\bisrael\b/i,
+  /\bturkey\b/i,
+  /\bt[uü]rkiye\b/i,
+  /\begypt\b/i,
+  /\bnigeria\b/i,
+  /\bkenya\b/i,
+  /\bmorocco\b/i,
+  /\bphilippines\b/i,
+  /\bindonesia\b/i,
+  /\bvietnam\b/i,
+  /\bthailand\b/i,
+  /\bmalaysia\b/i,
+  /\bpakistan\b/i,
+  /\bbangladesh\b/i,
+];
+
+const RESIDENCY_RESTRICTION_PATTERNS: RegExp[] = [
+  /\b(?:must|need(?:s)?\s+to|required\s+to|have\s+to)\s+(?:be\s+)?(?:reside|live|be\s+based|be\s+located|work)\s+(?:in|from)\b/i,
+  /\bonly\s+(?:open\s+to\s+)?(?:candidates?|applicants?|residents?|people|professionals?)\s+(?:who\s+are\s+)?(?:based|located|residing|living)\s+in\b/i,
+  /\b(?:open|available|exclusively)\s+only\s+(?:to|for)\b/i,
+  /\bonly\s+(?:to|for)\s+(?:candidates?|applicants?|residents?)\b/i,
+  /\bauthori[sz]ed\s+to\s+work\s+in\b/i,
+  /\b(?:eligible|able)\s+to\s+work\s+in\b/i,
+  /\b(?:legal\s+)?right\s+to\s+work\s+in\b/i,
+  /\bwork\s+authori[sz]ation\s+(?:in|for)\b/i,
+  /\b(?:work|employment)\s+(?:permit|authorization|visa)\s+(?:is\s+)?(?:required|mandatory)\b/i,
+  /\bmust\s+(?:have|hold)\s+(?:a\s+)?(?:valid\s+)?(?:work|employment)\s+(?:permit|visa|authorization)\b/i,
+  /\bremote\s+(?:within|inside|in)\b/i,
+  /\b(?:US|U\.S\.|Canada|Canadian|EU|Europe|European|UK|German|French|Swedish|Norwegian|Polish|Irish|Australian|Estonian|Maltese)\s+only\b/i,
+  /\b(?:US|U\.S\.|Canada|EU|Europe|UK|Germany|France|Sweden|Norway|Poland|Ireland|Australia|Estonia|Malta)[\s-]+based\b/i,
+  /\b(?:citizens?|residents?|nationals?)\s+of\s+(?:the\s+)?(?:US|USA|United\s+States|Canada|EU|Europe|UK|Germany|France|Sweden|Norway|Poland|Ireland|Australia|Estonia|Malta)\b/i,
+  /\bmust\s+be\s+(?:a\s+)?(?:US|EU|UK|Canadian|German|French|Swedish|Norwegian|Polish|Irish|Australian|Estonian|Maltese)\s+(?:citizen|resident|national)\b/i,
+];
+
+const RELOCATION_PATTERNS: RegExp[] = [
+  /\brelocation\s+(?:is\s+)?(?:required|mandatory|needed)\b/i,
+  /\bmust\s+relocate\b/i,
+  /\brelocation\s+to\s+(?:the\s+)?(?:US|USA|United\s+States|Canada|EU|Europe|UK|Germany|France|Sweden|Norway|Poland|Ireland|Australia|Estonia|Malta)\b/i,
+];
+
+export const GEO_POLICY: GeoPolicy = {
+  baseCountry: 'Perú',
+  baseCity: 'Lima',
+  peruLocationPatterns: PERU_LOCATION_PATTERNS,
+  limaPatterns: LIMA_PATTERNS,
+  latamPatterns: LATAM_PATTERNS,
+  globalOpenPatterns: GLOBAL_OPEN_PATTERNS,
+  globalLocationPatterns: GLOBAL_LOCATION_PATTERNS,
+  targetCountryPatterns: TARGET_COUNTRY_PATTERNS,
+  foreignCountryPatterns: [
+    ...TARGET_COUNTRY_PATTERNS,
+    ...NON_TARGET_COUNTRY_PATTERNS,
   ],
+  residencyRestrictionPatterns: RESIDENCY_RESTRICTION_PATTERNS,
+  relocationPatterns: RELOCATION_PATTERNS,
 };

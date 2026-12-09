@@ -2,7 +2,13 @@
 
 ## Objetivo
 
-Mantener un sistema *headless* que busque vacantes diariamente según el perfil de Pedro Ávila (Senior Backend Developer C# / .NET / Azure, remoto LATAM/USA), puntúe las coincidencias, evite duplicados y envíe un correo HTML con resumen, enlaces y datos de contacto.
+Mantener un sistema *headless* que busque vacantes diariamente según el perfil de Pedro Ávila (Senior Backend Developer C# / .NET / Azure, con base en Lima, Perú), puntúe las coincidencias, evite duplicados y envíe un correo HTML con resumen, enlaces y datos de contacto.
+
+**Alcance geográfico (ADR-0003):**
+
+- **Perú:** remoto en todo el país e híbrido solo en Lima/Callao.
+- **Fuera de Perú:** solo remoto, desde Perú, para Alemania, Suecia, Francia, Reino Unido (incluida Escocia), USA, Irlanda, Canadá, Noruega, Australia, Malta, Estonia, Polonia y el resto de Europa, siempre que la oferta admita Perú/LATAM/worldwide.
+- **Nunca:** presencial, híbrido fuera de Lima/Callao, ni "remoto" que exija residencia/permiso de trabajo extranjero.
 
 **Restricción aprobada:** no desplegar App Service. Toda la lógica vive dentro de una sola **Azure Function**.
 
@@ -19,6 +25,7 @@ Mantener un sistema *headless* que busque vacantes diariamente según el perfil 
 - **Azure Functions v4**, Node 22+.
 
 Ver `ADR/0002-azure-function-unica.md`.
+Alcance geográfico: ver `ADR/0003-remoto-hibrido-base-peru.md`.
 
 ---
 
@@ -74,6 +81,8 @@ Timer / HTTP
 - `DRY_RUN=true` por defecto para desarrollo.
 - `AZURE_STORAGE_CONNECTION_STRING` obligatorio en Azure.
 - `AzureWebJobsStorage` obligatorio para el Timer.
+- `ALLOW_UNVERIFIED_FOREIGN_REMOTE=false` por defecto (ambiguo se excluye).
+- `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` opcionales para cobertura europea.
 - Sin `PORT`, `TRIGGER_API_KEY`, `ENABLE_INTERNAL_CRON`, `JOB_BOT_BASE_URL` ni `JOB_BOT_API_KEY`.
 
 ---
@@ -82,7 +91,7 @@ Timer / HTTP
 
 ```text
 ✅ npm run build
-✅ npm test        (56 tests)
+✅ npm test        (85 tests)
 ✅ npm run lint
 ```
 

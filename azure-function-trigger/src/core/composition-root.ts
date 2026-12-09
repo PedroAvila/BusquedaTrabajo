@@ -6,16 +6,22 @@ import { ProfileMatcherService } from './matching/profile-matcher.service';
 import { EmailService } from './notifications/email.service';
 import { EmailTemplateBuilder } from './notifications/email-template.builder';
 import { JobProvider } from './providers/job-provider.interface';
+import { AdzunaProvider } from './providers/implementations/adzuna.provider';
+import { ArbeitnowProvider } from './providers/implementations/arbeitnow.provider';
 import { BumeranProvider } from './providers/implementations/bumeran.provider';
 import { ComputrabajoProvider } from './providers/implementations/computrabajo.provider';
 import { GetOnBoardProvider } from './providers/implementations/getonboard.provider';
 import { HimalayasProvider } from './providers/implementations/himalayas.provider';
 import { JobicyProvider } from './providers/implementations/jobicy.provider';
+import { JobTechSwedenProvider } from './providers/implementations/jobtech-sweden.provider';
 import { JSearchAggregatorProvider } from './providers/implementations/jsearch-aggregator.provider';
+import { LandingJobsProvider } from './providers/implementations/landing-jobs.provider';
 import { LinkedInGuestProvider } from './providers/implementations/linkedin-guest.provider';
+import { NavNorwayProvider } from './providers/implementations/nav-norway.provider';
 import { RemoteOkProvider } from './providers/implementations/remoteok.provider';
 import { RemotiveProvider } from './providers/implementations/remotive.provider';
 import { WeWorkRemotelyProvider } from './providers/implementations/weworkremotely.provider';
+import { WorkingNomadsProvider } from './providers/implementations/working-nomads.provider';
 import { AzureTableSeenJobsRepository } from './storage/azure-table-seen-jobs.repository';
 import { FileSeenJobsRepository } from './storage/file-seen-jobs.repository';
 import { SeenJobsRepository } from './storage/seen-jobs.repository';
@@ -33,8 +39,14 @@ export async function createJobSearchRunner(
     new HimalayasProvider(config),
     new JobicyProvider(config),
     new WeWorkRemotelyProvider(config),
+    new WorkingNomadsProvider(config),
     new GetOnBoardProvider(config),
     new BumeranProvider(config),
+    new ArbeitnowProvider(config),
+    new JobTechSwedenProvider(config),
+    new NavNorwayProvider(config),
+    new LandingJobsProvider(config),
+    new AdzunaProvider(config),
     new JSearchAggregatorProvider(config),
     new LinkedInGuestProvider(config),
     new ComputrabajoProvider(config),

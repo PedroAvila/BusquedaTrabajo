@@ -31,6 +31,33 @@ interface JSearchResponse {
 
 const QUERY_DELAY_MS = 200;
 
+const COUNTRY_NAMES: Record<string, string> = {
+  US: 'USA',
+  CA: 'Canada',
+  GB: 'United Kingdom',
+  IE: 'Ireland',
+  DE: 'Germany',
+  FR: 'France',
+  SE: 'Sweden',
+  NO: 'Norway',
+  AU: 'Australia',
+  MT: 'Malta',
+  EE: 'Estonia',
+  PL: 'Poland',
+  PT: 'Portugal',
+  ES: 'Spain',
+  IT: 'Italy',
+  NL: 'Netherlands',
+  AT: 'Austria',
+  BE: 'Belgium',
+  CH: 'Switzerland',
+};
+
+function countryName(code: string | undefined): string | undefined {
+  if (!code) return undefined;
+  return COUNTRY_NAMES[code.toUpperCase()] ?? code;
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -73,7 +100,8 @@ export class JSearchAggregatorProvider implements JobProvider {
             timeoutMs,
             {
               params: {
-                query,
+                query: query.text,
+                ...(query.country ? { country: query.country } : {}),
                 page: '1',
                 num_pages: '1',
                 date_posted: '3days',
@@ -109,8 +137,9 @@ export class JSearchAggregatorProvider implements JobProvider {
               company: item.employer_name || 'Unknown',
               companyUrl: item.employer_website || undefined,
               location:
-                [item.job_city, item.job_country].filter(Boolean).join(', ') ||
-                'Remote',
+                [item.job_city, countryName(item.job_country)]
+                  .filter(Boolean)
+                  .join(', ') || 'Remote',
               remoteType: item.job_is_remote ? 'remote' : 'unknown',
               url: postingUrl,
               applyUrl: item.job_apply_link || postingUrl,

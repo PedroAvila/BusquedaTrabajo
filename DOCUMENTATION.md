@@ -45,7 +45,7 @@ flowchart LR
     Timer["⏰ Timer Trigger\n08:00 Lima"] --> Run["runJobSearch()"]
     Http["🌐 POST /api/jobs/run\nfunction key"] --> Run
     Run --> Config["Config + validación"]
-    Run --> Providers["10 proveedores"]
+    Run --> Providers["16 proveedores"]
     Providers --> Match["Normalización + Scoring"]
     Match --> Store["Azure Table Storage"]
     Store --> Mail["Gmail SMTP\nCorreo HTML"]
@@ -67,7 +67,7 @@ azure-function-trigger/src/
     ├── candidate-profile.config.ts # Perfil técnico ponderado
     ├── search-queries.config.ts    # Catálogo de búsquedas por stack y portal
     ├── providers/                  # Un adaptador por portal
-    ├── matching/                   # Normalización, scoring y contactos
+    ├── matching/                   # Normalización, geo, scoring y contactos
     ├── storage/                    # Azure Table Storage + fallback JSON
     └── notifications/              # HTML del correo + EmailService
 ```
@@ -120,13 +120,19 @@ El orquestador usa `Promise.allSettled()`: si un portal falla o bloquea la petic
 | **Remotive** | API JSON | ✅ Activo | Software remoto mundial |
 | **RemoteOK** | API JSON | ✅ Activo | Backend remoto mundial |
 | **Himalayas** | API JSON | ✅ Activo | Remoto, timezone Americas |
-| **Jobicy** | API JSON | ✅ Activo | Dev remoto, incluye LATAM |
+| **Jobicy** | API JSON | ✅ Activo | Dev remoto LATAM y Europa (`geo`) |
 | **We Work Remotely** | RSS | ✅ Activo | Backend y full-stack remoto |
+| **Working Nomads** | API JSON | ✅ Activo | Remoto global, empresas europeas |
 | **Get on Board** | API JSON | ✅ Activo | Backend LATAM |
 | **Bumeran** | Sitemap + JSON-LD | ✅ Activo | Perú/LATAM (puede bloquear) |
-| **JSearch / RapidAPI** | API agregadora | ⚙️ Opcional | LinkedIn, Indeed, Glassdoor |
+| **Arbeitnow** | API JSON | ✅ Activo | Alemania (remoto y presencial) |
+| **JobTech Dev** | API JSON | ✅ Activo | Suecia (Arbetsförmedlingen) |
+| **Arbeidsplassen (NAV)** | API JSON | ✅ Activo | Noruega |
+| **Landing.jobs** | API JSON | ✅ Activo | Portugal y Europa |
+| **Adzuna** | API agregadora | ⚙️ Opcional | UK/DE/FR/NL/PL/AU/CA/US/ES/IT/AT/BE/CH |
+| **JSearch / RapidAPI** | API agregadora | ⚙️ Opcional | LinkedIn, Indeed, Google Jobs (incluye IE/EE/MT) |
 | **LinkedIn directo** | Scraping guest | ⚙️ Opcional | LinkedIn (puede bloquear) |
-| **Computrabajo directo** | Scraping guest | ⚙️ Opcional | LATAM (puede bloquear) |
+| **Computrabajo directo** | Scraping guest | ⚙️ Opcional | Perú remoto y Lima (puede bloquear) |
 
 Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y los reportan en el correo sin interrumpir el resto.
 
@@ -139,18 +145,23 @@ Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y 
 | Portal | Formato | Consultas |
 |---|---|---|
 | **LinkedIn** | `keywords` con frases exactas entre comillas | `.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer` |
-| **JSearch** | Texto libre con filtro remoto | 4 queries EN/ES, cuota diaria controlada |
-| **Computrabajo** | Slug: `/trabajo-de-{slug}-en-remoto` | `net`, `c-sharp`, `node-js`, `nestjs`, `typescript`, `backend` |
+| **JSearch** | Texto libre con filtro remoto y `country` opcional | 5 queries: 2 globales/LATAM + `ie`, `ee`, `mt` |
+| **Computrabajo** | Slug: `/trabajo-de-{slug}-en-{remoto\|lima}` | remoto: `net`, `c-sharp`, `node-js`, `nestjs`, `typescript`, `backend`; Lima: `net`, `c-sharp`, `backend` |
 | **GetOnBoard** | `/api/v0/search/jobs?query=...` | `c#`, `nestjs`, `node.js`, `typescript`, `backend`, `desarrollador backend` |
 | **Bumeran** | Sitemap + regex de slugs | `net`, `dotnet`, `asp-net`, `net-core`, `csharp`, `node`, `nodejs`, `node-js`, `nestjs`, `nest-js`, `nest`, `typescript`, `backend` |
+| **Jobicy** | `geo` + `industry=dev` | `latam`, `europe` |
+| **JobTech** | `q` + `limit` | `.NET`, `C#`, `backend` |
+| **NAV** | `q` + `size` | `utvikler`, `.NET` |
+| **Adzuna** | `what` + país | `.NET` en `gb`, `de`, `fr`, `nl`, `pl`, `au`, `ca`, `us`, `es`, `it`, `at`, `be`, `ch` |
 
 Notas:
 
 - **LinkedIn** no expone descripción en las tarjetas guest, por eso solo se consultan títulos con stack. Las tarjetas sin descripción se puntúan con el bonus de stack en el título.
-- **JSearch** usa 4 queries para no agotar la cuota gratuita (≈120 requests/mes).
-- **Computrabajo** y **LinkedIn** esperan entre requests y toleran fallos parciales; un bloqueo no cancela las demás consultas.
+- **JSearch** usa 5 queries para no agotar la cuota gratuita (≈150 requests/mes). Los países `ie`, `ee` y `mt` cubren mercados que Adzuna no expone.
+- **Computrabajo** y **LinkedIn** esperan entre requests y toleran fallos parciales; un bloqueo no cancela las demás consultas. La variante `lima` es clave para las híbridas.
 - **GetOnBoard** devuelve descripciones completas, así que admite queries genéricas de backend. La consulta `dotnet` devuelve cero; se usa `c#`.
 - **Bumeran** no acepta búsquedas por texto: su cobertura depende del regex de slugs del sitemap.
+- **Adzuna** se omite si faltan `ADZUNA_APP_ID`/`ADZUNA_APP_KEY`. Los portales europeos de API pública (Arbeitnow, JobTech, NAV, Landing.jobs, Working Nomads) no requieren clave.
 
 ---
 
@@ -185,11 +196,29 @@ Filtros:
 
 1. Se descartan `Junior`, `Trainee`, `Intern`, `Practicante`, `Frontend`, `QA`, `Tester`, `DevOps`, `SRE` y `DBA`.
 2. **Gate de stack:** la oferta debe mencionar al menos un must-have (C#, .NET, ASP.NET, NestJS, Node o TypeScript). Una oferta solo-Azure o solo-SQL no pasa aunque sume bonus.
-3. Se descartan ofertas presenciales fuera de región o con restricciones incompatibles.
+3. **Gate geográfico (ADR-0003):** se aplica `GeoEligibilityService` con base en Lima, Perú (ver detalle abajo).
 4. Solo pasan las vacantes con **score ≥ `MIN_MATCH_SCORE`** (45 por defecto).
-5. Se ordenan de mayor a menor score.
+5. Se ordenan de mayor a menor score. En empate, primero híbrido Lima, luego remoto LATAM y por último remoto internacional.
 
 El bonus de título existe porque LinkedIn y otros portales entregan tarjetas sin descripción: si el título dice `C# Developer` o `Node.js Developer`, la señal de stack es suficientemente fuerte para no perder la vacante.
+
+### Gate geográfico (ADR-0003)
+
+Fuente de verdad: `GEO_POLICY` en `candidate-profile.config.ts`. Lógica pura: `GeoEligibilityService`.
+
+| Caso | Decisión | `geo.scope` |
+|---|---|---|
+| Remoto sin país, o con señal Perú/LATAM/Americas | ✅ Aceptar | `latam-remote` |
+| Híbrido en Lima o Callao | ✅ Aceptar | `peru-hybrid` |
+| Remoto de país objetivo con señal `worldwide / work from anywhere / any location / LATAM` | ✅ Aceptar | `international-remote` |
+| Remoto de país objetivo sin señal de apertura | ❌ Rechazar (salvo `ALLOW_UNVERIFIED_FOREIGN_REMOTE=true`) | `unverified` |
+| Remoto que exige residencia, visa o permiso de trabajo extranjero | ❌ Rechazar | `ineligible` |
+| Remoto de país fuera de la lista objetivo | ❌ Rechazar | `ineligible` |
+| Híbrido fuera de Lima/Callao, o cualquier presencial | ❌ Rechazar | `ineligible` |
+
+Países objetivo: Alemania, Suecia, Francia, Reino Unido (incluida Escocia), USA, Irlanda, Canadá, Noruega, Australia, Malta, Estonia, Polonia y el resto de Europa. Un "Remote - USA" ambiguo se descarta por defecto; se puede aceptar con `ALLOW_UNVERIFIED_FOREIGN_REMOTE=true`, pero nunca un país fuera de la lista. Los requisitos de zona horaria (`overlap EST/CET`) no excluyen: desde Lima se cubre EST y parcialmente CET.
+
+Los descartes geográficos se registran en el log con título, empresa y motivo (máximo 20 por corrida) para poder ajustar los patrones.
 
 ---
 
@@ -234,6 +263,7 @@ Cada tarjeta incluye:
 ┌─────────────────────────────────────────────────────┐
 │ [Título del puesto]              [Score: 87%]        │
 │ 🏢 Empresa  |  🌐 Portal  |  📍 Remoto — LATAM      │
+│ 🏠 Remoto LATAM                                     │
 ├─────────────────────────────────────────────────────┤
 │ Resumen de la vacante                               │
 │ 🏷️ C#  .NET  Azure Functions  SQL Server  Senior    │
@@ -248,6 +278,16 @@ Cada tarjeta incluye:
 ```
 
 Al final hay una tabla con el estado de cada portal (`✅ OK`, `⛔ Bloqueado`, `❌ Error`, `⏭ Omitido`).
+
+El badge geográfico indica por qué la oferta es elegible, y su `title` muestra el motivo completo:
+
+| Badge | Significado |
+|---|---|
+| 🇵🇪 Híbrido Perú | Híbrido en Lima/Callao |
+| 🏠 Remoto LATAM | Remoto sin restricción o abierto a Perú/LATAM/Americas |
+| 🌎 Remoto internacional | Remoto de país objetivo abierto a Perú/LATAM/worldwide |
+| ⚠️ Verificar elegibilidad | Solo aparece si `ALLOW_UNVERIFIED_FOREIGN_REMOTE=true` |
+| 🚫 No elegible | No debería llegar al correo; queda para diagnóstico |
 
 ---
 
@@ -267,7 +307,10 @@ Al final hay una tabla con el estado de cada portal (`✅ OK`, `⛔ Bloqueado`, 
 | `REQUEST_TIMEOUT_MS` | `15000` | Timeout por portal |
 | `ENABLE_DIRECT_SCRAPERS` | `false` | LinkedIn/Computrabajo directos |
 | `ENABLE_BUMERAN` | `true` | Activa Bumeran (Perú) |
+| `ALLOW_UNVERIFIED_FOREIGN_REMOTE` | `false` | Acepta "Remote - país objetivo" sin confirmar que admita Perú |
 | `JSEARCH_API_KEY` | vacío | RapidAPI JSearch |
+| `ADZUNA_APP_ID` | vacío | Adzuna app id; vacío = Adzuna desactivado |
+| `ADZUNA_APP_KEY` | vacío | Adzuna app key; vacío = Adzuna desactivado |
 | `SMTP_HOST` | `smtp.gmail.com` | Servidor SMTP |
 | `SMTP_PORT` | `465` | Puerto |
 | `SMTP_SECURE` | `true` | TLS |
@@ -286,7 +329,7 @@ La validación falla con un mensaje claro si `DRY_RUN=false` y faltan credencial
 
 Solo se crearon abstracciones donde hay variantes reales:
 
-- `JobProvider` → 10 portales.
+- `JobProvider` → 16 portales.
 - `SeenJobsRepository` → Azure Table Storage vs. JSON local.
 
 No se usan CQRS, Event Bus, Redis, colas ni DDD.
@@ -302,13 +345,23 @@ Se eliminó App Service y el runtime de NestJS:
 - No hay `main.ts`, `app.module.ts`, controllers, guards ni `/health`.
 - Menos dependencias, menos cold start y menor costo.
 
+### ADR-0003: Remoto/híbrido con base en Perú
+
+Ver [ADR/0003-remoto-hibrido-base-peru.md](ADR/0003-remoto-hibrido-base-peru.md).
+
+- En Perú se acepta remoto en todo el país e híbrido solo en Lima/Callao.
+- Fuera de Perú solo remoto, y solo si la oferta admite Perú/LATAM/worldwide.
+- Se excluyen presenciales y "remotos" que exigen residencia o permiso de trabajo extranjero.
+- La decisión vive en `GeoEligibilityService` y usa `GEO_POLICY` como fuente única de verdad.
+- Los portales europeos se integran vía APIs públicas; Adzuna es opcional.
+
 ---
 
 ## 12. Verificación
 
 ```text
 ✅ npm run build   → Compilación TypeScript sin errores
-✅ npm test        → 56/56 tests pasan
+✅ npm test        → 85/85 tests pasan
 ✅ npm run lint    → ESLint + Prettier sin errores
 ✅ func start      → Timer y HTTP trigger cargan; corrida real de humo completada
                      (507 vacantes leídas, 496 únicas, 20 sobre el umbral)
@@ -318,6 +371,7 @@ Suites:
 
 - `test/job-normalizer.spec.ts`
 - `test/profile-matcher.spec.ts`
+- `test/geo-eligibility.spec.ts`
 - `test/contact-extractor.spec.ts`
 - `test/job-search.service.spec.ts`
 - `test/config.spec.ts`
@@ -325,6 +379,12 @@ Suites:
 - `test/search-queries.spec.ts`
 - `test/getonboard.provider.spec.ts`
 - `test/computrabajo.provider.spec.ts`
+- `test/arbeitnow.provider.spec.ts`
+- `test/jobtech-sweden.provider.spec.ts`
+- `test/nav-norway.provider.spec.ts`
+- `test/landing-jobs.provider.spec.ts`
+- `test/working-nomads.provider.spec.ts`
+- `test/adzuna.provider.spec.ts`
 
 ---
 
