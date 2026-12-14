@@ -136,7 +136,7 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 | `ENABLE_BUMERAN` | Activa Bumeran (Perú) | `true` |
 | `ALLOW_UNVERIFIED_FOREIGN_REMOTE` | Acepta "Remote - país objetivo" sin confirmar que admita Perú | `false` |
 | `JSEARCH_API_KEY` | RapidAPI JSearch (LinkedIn/Indeed/Google Jobs) | vacío = desactivado |
-| `ADZUNA_APP_ID` | Adzuna app id (UK/DE/FR/PL/AU/CA/US/EU) | vacío = desactivado |
+| `ADZUNA_APP_ID` | Adzuna app id (UK/DE/FR/NL/PL/AU/CA/US/ES/IT/AT/BE/CH) | vacío = desactivado |
 | `ADZUNA_APP_KEY` | Adzuna app key | vacío = desactivado |
 | `SMTP_HOST` | Servidor SMTP | `smtp.gmail.com` |
 | `SMTP_PORT` | Puerto SMTP | `465` |
@@ -151,7 +151,7 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 Las queries viven en **`src/core/search-queries.config.ts`** (fuente única de verdad). Cada portal usa su formato:
 
 - **LinkedIn:** frases exactas con comillas (`.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer`).
-- **JSearch:** 5 queries con `remote_jobs_only`; dos globales/LATAM y tres por país (`ie`, `ee`, `mt`) para cubrir los huecos de Adzuna.
+- **JSearch:** 5 queries por corrida con `remote_jobs_only`; dos globales/LATAM y tres países rotativos entre `ie`, `ee`, `mt`, `rs`, `ch`, `at`, `be`, `au`, `pl`, `hu`, `dk` y `nl` para cubrir los huecos de Adzuna sin agotar la cuota gratuita.
 - **Computrabajo:** slugs remotos (`/trabajo-de-{slug}-en-remoto`) y de Lima (`/trabajo-de-{slug}-en-lima`) para capturar híbridas.
 - **GetOnBoard:** búsqueda por texto (`c#`, `nestjs`, `node.js`, `typescript`, `backend`).
 - **Bumeran:** sitemap + regex de slugs, porque no acepta búsqueda por texto.
@@ -240,7 +240,7 @@ El Timer Trigger se ejecuta todos los días a las **08:00 America/Lima** (`0 0 1
 
 ```bash
 cd azure-function-trigger
-npm test          # 85 tests
+npm test          # 92 tests
 npm run test:cov  # Cobertura
 npm run build     # Compilación TypeScript
 npm run lint      # ESLint + Prettier

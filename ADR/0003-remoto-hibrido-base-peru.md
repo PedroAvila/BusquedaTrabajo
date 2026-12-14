@@ -16,8 +16,9 @@ El objetivo de búsqueda es:
    porque son las únicas a las que puede asistir presencialmente).
 2. **Fuera de Perú**: únicamente vacantes **remotas**, en empresas de
    Alemania, Suecia, Francia, Reino Unido (incluida Escocia), USA, Irlanda,
-   Canadá, Noruega, Australia, Malta, Estonia, Polonia y el resto de Europa,
-   **siempre que la publicación permita trabajar desde Perú/LATAM**.
+   Canadá, Noruega, Australia, Malta, Estonia, Polonia, Serbia, Suiza,
+   Austria, Bélgica, Hungría, Dinamarca, Países Bajos (Holanda) y el resto de
+   Europa, **siempre que la publicación permita trabajar desde Perú/LATAM**.
 3. **Nunca** vacantes presenciales ni híbridas fuera de Perú.
 4. **Nunca** ofertas etiquetadas como "remotas" que en realidad exigen
    residencia, permiso de trabajo o presencia en el país de la empresa.
@@ -87,14 +88,19 @@ públicas que cubren los países objetivo sin scraping frágil:
 | Francia | Adzuna FR |
 | Reino Unido / Escocia | Adzuna UK |
 | Irlanda, Malta, Estonia | JSearch por país (Google Jobs) |
-| Polonia | Adzuna PL |
+| Polonia | Adzuna PL, JSearch PL |
+| Serbia, Hungría, Dinamarca | JSearch por país (Google Jobs) |
+| Suiza, Austria, Bélgica, Países Bajos | Adzuna CH/AT/BE/NL y JSearch por país |
 | Portugal / Europa | Landing.jobs |
 | USA, Canadá, Australia, Europa | Adzuna (US, CA, AU, NL, ES, IT, AT, BE, CH) |
 | Remoto global | Remotive, RemoteOK, Himalayas, Jobicy, We Work Remotely, Working Nomads |
 | LATAM | GetOnBoard, Bumeran, Computrabajo |
 
 Adzuna es opcional y se activa con `ADZUNA_APP_ID` + `ADZUNA_APP_KEY`. El resto
-usa APIs públicas. No se integran scrapers de portales que no expongan una API
+usa APIs públicas. JSearch rota tres países por corrida dentro de un pool que
+incluye Serbia, Suiza, Austria, Bélgica, Australia, Polonia, Hungría, Dinamarca
+y Países Bajos, para respetar la cuota gratuita de RapidAPI sin dejar de cubrir
+esos mercados. No se integran scrapers de portales que no expongan una API
 o RSS razonable; se prioriza cobertura estable sobre cantidad de nombres.
 
 ## Consecuencias
@@ -103,8 +109,8 @@ o RSS razonable; se prioriza cobertura estable sobre cantidad de nombres.
 
 - El correo deja de incluir ofertas que exigen vivir en el extranjero.
 - Se incorporan las híbridas de Lima, antes invisibles.
-- Cubre remoto internacional real (USA/CA/DE/FR/SE/NO/UK/IE/AU/PL/Europa)
-  sin reubicación.
+- Cubre remoto internacional real (USA/CA/DE/FR/SE/NO/UK/IE/AU/PL/RS/CH/AT/
+  BE/HU/DK/NL/Europa) sin reubicación.
 - Reglas auditables, testeables y en un solo lugar.
 - Cobertura europea con APIs públicas, tolerante a fallos por portal.
 

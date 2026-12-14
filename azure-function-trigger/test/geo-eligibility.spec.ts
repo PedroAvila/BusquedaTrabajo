@@ -211,6 +211,81 @@ describe('GeoEligibilityService', () => {
     );
   });
 
+  it('treats the requested European markets as target countries', () => {
+    const locations = [
+      'Remote - Serbia',
+      'Remote - Switzerland',
+      'Remote - Austria',
+      'Remote - Belgium',
+      'Remote - Australia',
+      'Remote - Poland',
+      'Remote - Hungary',
+      'Remote - Denmark',
+      'Remote - Netherlands',
+    ];
+
+    for (const location of locations) {
+      expect(scopeFor(makeJob({ location }), true)).toBe(
+        'international-remote',
+      );
+    }
+  });
+
+  it('recognizes local-language names for the requested markets', () => {
+    const locations = [
+      'Remote - Srbija',
+      'Remote - Schweiz',
+      'Remote - Österreich',
+      'Remote - België',
+      'Remote - Magyarország',
+      'Remote - Danmark',
+      'Remote - Holanda',
+      'Remote - Nederland',
+    ];
+
+    for (const location of locations) {
+      expect(scopeFor(makeJob({ location }), true)).toBe(
+        'international-remote',
+      );
+    }
+  });
+
+  it('rejects residency restrictions in the requested markets', () => {
+    expect(
+      scopeFor(
+        makeJob({
+          location: 'Remote - Denmark',
+          description: 'Candidates must reside in Denmark. C# .NET.',
+        }),
+      ),
+    ).toBe('ineligible');
+    expect(
+      scopeFor(
+        makeJob({
+          location: 'Remote - Serbia',
+          description: 'Serbia only. C# .NET backend.',
+        }),
+      ),
+    ).toBe('ineligible');
+    expect(
+      scopeFor(
+        makeJob({
+          location: 'Remote - Netherlands',
+          description: 'Dutch only. C# .NET backend.',
+        }),
+      ),
+    ).toBe('ineligible');
+    expect(
+      scopeFor(
+        makeJob({
+          location: 'Remote',
+          description:
+            'Work authorization in Switzerland is required. C# .NET.',
+        }),
+      ),
+    ).toBe('ineligible');
+  });
+
   it('still accepts a truly worldwide offer that mentions a non-target country', () => {
     expect(
       scopeFor(

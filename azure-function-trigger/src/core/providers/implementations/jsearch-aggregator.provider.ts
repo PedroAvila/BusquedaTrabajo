@@ -1,5 +1,5 @@
 import { AppConfig } from '../../config';
-import { JSEARCH_QUERIES } from '../../search-queries.config';
+import { buildJSearchQueries } from '../../search-queries.config';
 import {
   JobProvider,
   ProviderFetchResult,
@@ -51,6 +51,9 @@ const COUNTRY_NAMES: Record<string, string> = {
   AT: 'Austria',
   BE: 'Belgium',
   CH: 'Switzerland',
+  RS: 'Serbia',
+  HU: 'Hungary',
+  DK: 'Denmark',
 };
 
 function countryName(code: string | undefined): string | undefined {
@@ -87,13 +90,14 @@ export class JSearchAggregatorProvider implements JobProvider {
     }
 
     const timeoutMs = this.config.requestTimeoutMs;
+    const queries = buildJSearchQueries(new Date());
     const jobs: RawJobOffer[] = [];
     const seen = new Set<string>();
     let failedQueries = 0;
     let lastError: unknown;
 
     try {
-      for (const [index, query] of JSEARCH_QUERIES.entries()) {
+      for (const [index, query] of queries.entries()) {
         try {
           const res = await httpGet<JSearchResponse>(
             'https://jsearch.p.rapidapi.com/search',
@@ -104,7 +108,10 @@ export class JSearchAggregatorProvider implements JobProvider {
                 ...(query.country ? { country: query.country } : {}),
                 page: '1',
                 num_pages: '1',
-                date_posted: '3days',
+                // The country pool rotates every run; a 7-day window makes
+                // sure a posting is not missed between two queries of the
+                // same country. Fingerprints filter the overlap.
+                date_posted: '7days',
                 remote_jobs_only: 'true',
               },
               headers: {
@@ -156,7 +163,7 @@ export class JSearchAggregatorProvider implements JobProvider {
           lastError = error;
         }
 
-        if (index < JSEARCH_QUERIES.length - 1) {
+        if (index < queries.length - 1) {
           await delay(QUERY_DELAY_MS);
         }
       }
@@ -171,7 +178,7 @@ export class JSearchAggregatorProvider implements JobProvider {
         jobs,
         message:
           failedQueries > 0
-            ? `${failedQueries}/${JSEARCH_QUERIES.length} queries failed.`
+            ? `${failedQueries}/${queries.length} queries failed.`
             : undefined,
       };
     } catch (error) {

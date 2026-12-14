@@ -130,7 +130,7 @@ El orquestador usa `Promise.allSettled()`: si un portal falla o bloquea la petic
 | **Arbeidsplassen (NAV)** | API JSON | ✅ Activo | Noruega |
 | **Landing.jobs** | API JSON | ✅ Activo | Portugal y Europa |
 | **Adzuna** | API agregadora | ⚙️ Opcional | UK/DE/FR/NL/PL/AU/CA/US/ES/IT/AT/BE/CH |
-| **JSearch / RapidAPI** | API agregadora | ⚙️ Opcional | LinkedIn, Indeed, Google Jobs (incluye IE/EE/MT) |
+| **JSearch / RapidAPI** | API agregadora | ⚙️ Opcional | LinkedIn, Indeed, Google Jobs (incluye IE/EE/MT/RS/CH/AT/BE/AU/PL/HU/DK/NL) |
 | **LinkedIn directo** | Scraping guest | ⚙️ Opcional | LinkedIn (puede bloquear) |
 | **Computrabajo directo** | Scraping guest | ⚙️ Opcional | Perú remoto y Lima (puede bloquear) |
 
@@ -145,7 +145,7 @@ Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y 
 | Portal | Formato | Consultas |
 |---|---|---|
 | **LinkedIn** | `keywords` con frases exactas entre comillas | `.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer` |
-| **JSearch** | Texto libre con filtro remoto y `country` opcional | 5 queries: 2 globales/LATAM + `ie`, `ee`, `mt` |
+| **JSearch** | Texto libre con filtro remoto y `country` opcional | 5 queries por corrida: 2 globales/LATAM + 3 países rotativos de `ie`, `ee`, `mt`, `rs`, `ch`, `at`, `be`, `au`, `pl`, `hu`, `dk`, `nl` |
 | **Computrabajo** | Slug: `/trabajo-de-{slug}-en-{remoto\|lima}` | remoto: `net`, `c-sharp`, `node-js`, `nestjs`, `typescript`, `backend`; Lima: `net`, `c-sharp`, `backend` |
 | **GetOnBoard** | `/api/v0/search/jobs?query=...` | `c#`, `nestjs`, `node.js`, `typescript`, `backend`, `desarrollador backend` |
 | **Bumeran** | Sitemap + regex de slugs | `net`, `dotnet`, `asp-net`, `net-core`, `csharp`, `node`, `nodejs`, `node-js`, `nestjs`, `nest-js`, `nest`, `typescript`, `backend` |
@@ -157,7 +157,7 @@ Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y 
 Notas:
 
 - **LinkedIn** no expone descripción en las tarjetas guest, por eso solo se consultan títulos con stack. Las tarjetas sin descripción se puntúan con el bonus de stack en el título.
-- **JSearch** usa 5 queries para no agotar la cuota gratuita (≈150 requests/mes). Los países `ie`, `ee` y `mt` cubren mercados que Adzuna no expone.
+- **JSearch** usa 5 queries por corrida para no agotar la cuota gratuita (≈150 requests/mes). Dos son globales/LATAM y tres rotan por día entre los países sin edición de Adzuna o solicitados para remoto desde Perú: `ie`, `ee`, `mt`, `rs`, `ch`, `at`, `be`, `au`, `pl`, `hu`, `dk` y `nl`. La ventana de publicación es de 7 días para que la rotación no pierda avisos entre consultas del mismo país.
 - **Computrabajo** y **LinkedIn** esperan entre requests y toleran fallos parciales; un bloqueo no cancela las demás consultas. La variante `lima` es clave para las híbridas.
 - **GetOnBoard** devuelve descripciones completas, así que admite queries genéricas de backend. La consulta `dotnet` devuelve cero; se usa `c#`.
 - **Bumeran** no acepta búsquedas por texto: su cobertura depende del regex de slugs del sitemap.
@@ -216,7 +216,7 @@ Fuente de verdad: `GEO_POLICY` en `candidate-profile.config.ts`. Lógica pura: `
 | Remoto de país fuera de la lista objetivo | ❌ Rechazar | `ineligible` |
 | Híbrido fuera de Lima/Callao, o cualquier presencial | ❌ Rechazar | `ineligible` |
 
-Países objetivo: Alemania, Suecia, Francia, Reino Unido (incluida Escocia), USA, Irlanda, Canadá, Noruega, Australia, Malta, Estonia, Polonia y el resto de Europa. Un "Remote - USA" ambiguo se descarta por defecto; se puede aceptar con `ALLOW_UNVERIFIED_FOREIGN_REMOTE=true`, pero nunca un país fuera de la lista. Los requisitos de zona horaria (`overlap EST/CET`) no excluyen: desde Lima se cubre EST y parcialmente CET.
+Países objetivo: Alemania, Suecia, Francia, Reino Unido (incluida Escocia), USA, Irlanda, Canadá, Noruega, Australia, Malta, Estonia, Polonia, Serbia, Suiza, Austria, Bélgica, Hungría, Dinamarca, Países Bajos (Holanda) y el resto de Europa. Un "Remote - USA" ambiguo se descarta por defecto; se puede aceptar con `ALLOW_UNVERIFIED_FOREIGN_REMOTE=true`, pero nunca un país fuera de la lista. Los requisitos de zona horaria (`overlap EST/CET`) no excluyen: desde Lima se cubre EST y parcialmente CET.
 
 Los descartes geográficos se registran en el log con título, empresa y motivo (máximo 20 por corrida) para poder ajustar los patrones.
 
@@ -361,7 +361,7 @@ Ver [ADR/0003-remoto-hibrido-base-peru.md](ADR/0003-remoto-hibrido-base-peru.md)
 
 ```text
 ✅ npm run build   → Compilación TypeScript sin errores
-✅ npm test        → 85/85 tests pasan
+✅ npm test        → 92/92 tests pasan
 ✅ npm run lint    → ESLint + Prettier sin errores
 ✅ func start      → Timer y HTTP trigger cargan; corrida real de humo completada
                      (507 vacantes leídas, 496 únicas, 20 sobre el umbral)
@@ -385,6 +385,7 @@ Suites:
 - `test/landing-jobs.provider.spec.ts`
 - `test/working-nomads.provider.spec.ts`
 - `test/adzuna.provider.spec.ts`
+- `test/jsearch-aggregator.provider.spec.ts`
 
 ---
 

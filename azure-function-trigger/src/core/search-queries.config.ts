@@ -78,13 +78,11 @@ export const LINKEDIN_QUERIES = [
 ];
 
 /**
- * JSearch queries. Adzuna and the local European boards cover US/CA/UK/DE/FR/
- * PL/AU when configured, so JSearch focuses on:
- * - LATAM/global remote (.NET/C#).
- * - Countries not covered by Adzuna: Ireland, Estonia and Malta.
- * Five requests/day keeps the free RapidAPI quota (≈150/month) under control.
+ * JSearch global queries. Adzuna and the local European boards cover some
+ * markets when configured, while the public remote feeds already cover the
+ * world, so only two global/LATAM queries are sent.
  */
-export const JSEARCH_QUERIES: readonly SearchQuery[] = [
+const JSEARCH_GLOBAL_QUERIES: readonly SearchQuery[] = [
   {
     stack: 'dotnet',
     language: 'en',
@@ -95,24 +93,67 @@ export const JSEARCH_QUERIES: readonly SearchQuery[] = [
     language: 'en',
     text: '"C# Developer" remote worldwide',
   },
-  {
+];
+
+/**
+ * Countries whose local market is searched with JSearch (Google Jobs) by ISO
+ * code. `ie`, `ee` and `mt` were the original Adzuna gaps. `rs`, `ch`, `at`,
+ * `be`, `au`, `pl`, `hu`, `dk` and `nl` are the European markets requested for
+ * remote work from Peru. `ch`, `at`, `be`, `au`, `pl` and `nl` are also queried
+ * through Adzuna when credentials are configured; the fingerprint
+ * deduplication removes the overlap.
+ */
+export const JSEARCH_COUNTRY_CODES = [
+  'ie',
+  'ee',
+  'mt',
+  'rs',
+  'ch',
+  'at',
+  'be',
+  'au',
+  'pl',
+  'hu',
+  'dk',
+  'nl',
+] as const;
+
+/**
+ * Country queries sent per run. Two global + three country queries keep the
+ * free RapidAPI quota (≈150 requests/month) safe. The pool rotates by UTC
+ * day, so every country is queried every few runs instead of exhausting the
+ * quota with a single long list.
+ */
+export const JSEARCH_COUNTRIES_PER_RUN = 3;
+
+function jsearchCountryQuery(country: string): SearchQuery {
+  return {
     stack: 'backend',
     language: 'en',
     text: '"Backend Developer" remote',
-    country: 'ie',
-  },
-  {
-    stack: 'backend',
-    language: 'en',
-    text: '"Backend Developer" remote',
-    country: 'ee',
-  },
-  {
-    stack: 'backend',
-    language: 'en',
-    text: '"Backend Developer" remote',
-    country: 'mt',
-  },
+    country,
+  };
+}
+
+/**
+ * Builds the JSearch queries for a run. `date` is injectable so tests can
+ * verify the rotation; the provider calls it with the current date.
+ */
+export function buildJSearchQueries(date: Date = new Date()): SearchQuery[] {
+  const dayIndex = Math.floor(date.getTime() / 86_400_000);
+  const countries = Array.from(
+    { length: JSEARCH_COUNTRIES_PER_RUN },
+    (_, offset) =>
+      JSEARCH_COUNTRY_CODES[(dayIndex + offset) % JSEARCH_COUNTRY_CODES.length],
+  );
+
+  return [...JSEARCH_GLOBAL_QUERIES, ...countries.map(jsearchCountryQuery)];
+}
+
+/** Full JSearch catalog (every country) for documentation and tests. */
+export const JSEARCH_QUERIES: readonly SearchQuery[] = [
+  ...JSEARCH_GLOBAL_QUERIES,
+  ...JSEARCH_COUNTRY_CODES.map(jsearchCountryQuery),
 ];
 
 /**

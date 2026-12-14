@@ -1,11 +1,14 @@
 import {
   ADZUNA_COUNTRIES,
   buildComputrabajoUrl,
+  buildJSearchQueries,
   COMPUTRABAJO_LIMA_SLUGS,
   COMPUTRABAJO_SEARCHES,
   COMPUTRABAJO_SLUGS,
   GETONBOARD_QUERIES,
   JOBICY_GEOS,
+  JSEARCH_COUNTRIES_PER_RUN,
+  JSEARCH_COUNTRY_CODES,
   JSEARCH_QUERIES,
   LINKEDIN_QUERIES,
   QUERY_CATALOG,
@@ -113,6 +116,45 @@ describe('search query catalog', () => {
     expect(JSEARCH_QUERIES.some((query) => query.country === 'ie')).toBe(true);
     expect(JSEARCH_QUERIES.some((query) => query.country === 'ee')).toBe(true);
     expect(JSEARCH_QUERIES.some((query) => query.country === 'mt')).toBe(true);
+  });
+
+  it('covers the requested European markets through JSearch', () => {
+    const countries = JSEARCH_QUERIES.map((query) => query.country);
+
+    expect(countries).toEqual(
+      expect.arrayContaining([
+        'rs',
+        'ch',
+        'at',
+        'be',
+        'au',
+        'pl',
+        'hu',
+        'dk',
+        'nl',
+      ]),
+    );
+  });
+
+  it('keeps five JSearch requests per run and rotates every country in', () => {
+    const start = new Date('2026-12-14T13:00:00Z');
+    const visited = new Set<string>();
+
+    for (let day = 0; day < JSEARCH_COUNTRY_CODES.length; day++) {
+      const queries = buildJSearchQueries(
+        new Date(start.getTime() + day * 86_400_000),
+      );
+      const countries = queries
+        .map((query) => query.country)
+        .filter((country): country is string => Boolean(country));
+
+      expect(queries).toHaveLength(2 + JSEARCH_COUNTRIES_PER_RUN);
+      expect(new Set(countries).size).toBe(JSEARCH_COUNTRIES_PER_RUN);
+      expect(queries.some((query) => /remote/i.test(query.text))).toBe(true);
+      countries.forEach((country) => visited.add(country));
+    }
+
+    expect([...visited].sort()).toEqual([...JSEARCH_COUNTRY_CODES].sort());
   });
 
   it('covers LATAM and Europe with Jobicy and the target countries with Adzuna', () => {

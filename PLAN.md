@@ -7,7 +7,7 @@ Mantener un sistema *headless* que busque vacantes diariamente según el perfil 
 **Alcance geográfico (ADR-0003):**
 
 - **Perú:** remoto en todo el país e híbrido solo en Lima/Callao.
-- **Fuera de Perú:** solo remoto, desde Perú, para Alemania, Suecia, Francia, Reino Unido (incluida Escocia), USA, Irlanda, Canadá, Noruega, Australia, Malta, Estonia, Polonia y el resto de Europa, siempre que la oferta admita Perú/LATAM/worldwide.
+- **Fuera de Perú:** solo remoto, desde Perú, para Alemania, Suecia, Francia, Reino Unido (incluida Escocia), USA, Irlanda, Canadá, Noruega, Australia, Malta, Estonia, Polonia, Serbia, Suiza, Austria, Bélgica, Hungría, Dinamarca, Países Bajos (Holanda) y el resto de Europa, siempre que la oferta admita Perú/LATAM/worldwide.
 - **Nunca:** presencial, híbrido fuera de Lima/Callao, ni "remoto" que exija residencia/permiso de trabajo extranjero.
 
 **Restricción aprobada:** no desplegar App Service. Toda la lógica vive dentro de una sola **Azure Function**.
@@ -91,7 +91,7 @@ Timer / HTTP
 
 ```text
 ✅ npm run build
-✅ npm test        (85 tests)
+✅ npm test        (92 tests)
 ✅ npm run lint
 ```
 
