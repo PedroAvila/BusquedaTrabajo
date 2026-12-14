@@ -10,6 +10,7 @@ import {
   RawJobOffer,
 } from '../src/core/providers/job-provider.interface';
 import { SeenJobsRepository } from '../src/core/storage/seen-jobs.repository';
+import { GREENHOUSE_SOURCE } from '../src/core/search-queries.config';
 
 function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
@@ -19,6 +20,8 @@ function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     requestTimeoutMs: 15000,
     enableDirectScrapers: false,
     enableBumeran: true,
+    enableGreenhouse: true,
+    greenhouseBoards: ['gitlab'],
     allowUnverifiedForeignRemote: false,
     jsearchApiKey: '',
     adzunaAppId: '',
@@ -195,6 +198,46 @@ describe('JobSearchService', () => {
 
     expect(result.newJobs).toBe(2);
     expect(send).toHaveBeenCalledTimes(1);
+    expect(seenRepo.marked).toHaveLength(2);
+  });
+
+  it('does not repeat Greenhouse jobs already returned by another source', async () => {
+    const existing = makeRaw({
+      externalId: 'existing',
+      source: 'Remotive',
+      url: 'https://example.com/same',
+      title: 'Senior .NET Developer',
+      company: 'Acme',
+    });
+    const duplicate = makeRaw({
+      externalId: 'gh-dup',
+      source: GREENHOUSE_SOURCE,
+      url: 'https://example.com/same?utm_source=greenhouse',
+      title: 'Senior .NET Developer',
+      company: 'Acme',
+    });
+    const newGreenhouseJob = makeRaw({
+      externalId: 'gh-new',
+      source: GREENHOUSE_SOURCE,
+      url: 'https://example.com/gh-new',
+      title: 'Backend Engineer (C#)',
+      company: 'Globex',
+      location: 'Remote - USA',
+      sourceScope: 'greenhouse-latam',
+    });
+
+    const { service, seenRepo } = makeService(
+      [
+        makeProvider('Remotive', [existing]),
+        makeProvider(GREENHOUSE_SOURCE, [duplicate, newGreenhouseJob]),
+      ],
+      makeConfig(),
+    );
+
+    const result = await service.run();
+
+    expect(result.totalFetched).toBe(3);
+    expect(result.newJobs).toBe(2);
     expect(seenRepo.marked).toHaveLength(2);
   });
 

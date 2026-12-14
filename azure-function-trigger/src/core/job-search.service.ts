@@ -1,7 +1,10 @@
 import { AppConfig } from './config';
 import { createLogger, Logger } from './logger';
 import { ContactExtractorService } from './matching/contact-extractor.service';
-import { JobNormalizerService } from './matching/job-normalizer.service';
+import {
+  JobNormalizerService,
+  NormalizedJob,
+} from './matching/job-normalizer.service';
 import {
   ProfileMatcherService,
   ScoredJob,
@@ -17,6 +20,7 @@ import {
   RawJobOffer,
 } from './providers/job-provider.interface';
 import { SeenJobsRepository } from './storage/seen-jobs.repository';
+import { GREENHOUSE_SOURCE } from './search-queries.config';
 
 export interface RunResult {
   ranAt: Date;
@@ -73,6 +77,36 @@ export class JobSearchService {
     private readonly config: AppConfig,
   ) {}
 
+  /**
+   * Existing portals are fetched first, so they win. A Greenhouse offer is
+   * discarded when another source already returned the same canonical URL or
+   * the same title + company, so the new source does not repeat coverage.
+   */
+  private dropDuplicatedGreenhouseJobs(jobs: NormalizedJob[]): NormalizedJob[] {
+    const titleKey = (job: NormalizedJob): string =>
+      `${job.raw.title}::${job.raw.company}`
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const existingUrls = new Set<string>();
+    const existingTitles = new Set<string>();
+
+    for (const job of jobs) {
+      if (job.raw.source === GREENHOUSE_SOURCE) continue;
+
+      existingUrls.add(job.raw.url);
+      existingTitles.add(titleKey(job));
+    }
+
+    return jobs.filter(
+      (job) =>
+        job.raw.source !== GREENHOUSE_SOURCE ||
+        (!existingUrls.has(job.raw.url) && !existingTitles.has(titleKey(job))),
+    );
+  }
+
   async run(): Promise<RunResult> {
     const ranAt = new Date();
     this.logger.log('=== Job Search Run Started ===');
@@ -118,8 +152,11 @@ export class JobSearchService {
       `Fetched ${allJobs.length} raw jobs from ${providerResults.length} providers.`,
     );
 
-    // 2. Normalize and deduplicate across portals.
-    const normalized = this.normalizer.normalize(allJobs);
+    // 2. Normalize and deduplicate across portals. Greenhouse jobs that are
+    // already covered by another source are dropped so they are not repeated.
+    const normalized = this.dropDuplicatedGreenhouseJobs(
+      this.normalizer.normalize(allJobs),
+    );
     this.logger.log(`After normalization: ${normalized.length} unique jobs.`);
 
     // 3. Match against the candidate profile.

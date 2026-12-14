@@ -19,8 +19,8 @@ Azure Function App (Consumption, Node 22+)
        ├── Configuración + validación
        ├── Proveedores (Remotive, RemoteOK, Himalayas, Jobicy,
        │   WeWorkRemotely, WorkingNomads, GetOnBoard, Bumeran,
-       │   Arbeitnow, JobTech, NAV, Landing.jobs, Adzuna*,
-       │   JSearch*, LinkedIn*, Computrabajo*)
+       │   Arbeitnow, JobTech, NAV, Landing.jobs, Greenhouse,
+       │   Adzuna*, JSearch*, LinkedIn*, Computrabajo*)
        ├── Normalización + deduplicación
        ├── ProfileMatcher (gate must-have + geo ADR-0003 + score)
        ├── Azure Table Storage (vacantes ya enviadas)
@@ -134,6 +134,8 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 | `REQUEST_TIMEOUT_MS` | Timeout por portal | `15000` |
 | `ENABLE_DIRECT_SCRAPERS` | Activa LinkedIn/Computrabajo directos | `false` |
 | `ENABLE_BUMERAN` | Activa Bumeran (Perú) | `true` |
+| `ENABLE_GREENHOUSE` | Activa Greenhouse (USA/México/Sudamérica) | `true` |
+| `GREENHOUSE_BOARDS` | Tokens de empresas de Greenhouse separados por coma | lista curada |
 | `ALLOW_UNVERIFIED_FOREIGN_REMOTE` | Acepta "Remote - país objetivo" sin confirmar que admita Perú | `false` |
 | `JSEARCH_API_KEY` | RapidAPI JSearch (LinkedIn/Indeed/Google Jobs) | vacío = desactivado |
 | `ADZUNA_APP_ID` | Adzuna app id (UK/DE/FR/NL/PL/AU/CA/US/ES/IT/AT/BE/CH) | vacío = desactivado |
@@ -158,6 +160,7 @@ Las queries viven en **`src/core/search-queries.config.ts`** (fuente única de v
 - **Jobicy:** dos consultas por `geo` (`latam`, `europe`).
 - **JobTech / NAV:** consultas en inglés y en el idioma local (`.NET`, `backend`, `utvikler`).
 - **Adzuna:** `.NET` por país (`gb`, `de`, `fr`, `nl`, `pl`, `au`, `ca`, `us`, `es`, `it`, `at`, `be`, `ch`).
+- **Greenhouse:** boards por empresa (`GREENHOUSE_BOARDS`); prefiltra títulos de backend y ubicaciones de USA, México y Sudamérica, y descarga el detalle para puntuar.
 
 El `ProfileMatcher` aplica dos gates antes de puntuar:
 
@@ -165,6 +168,8 @@ El `ProfileMatcher` aplica dos gates antes de puntuar:
 2. **Geografía (ADR-0003)**: en Perú se acepta remoto e híbrido en Lima/Callao; fuera de Perú solo remoto y solo si la oferta admite Perú/LATAM/worldwide. Se excluyen presenciales y "remotos" que exigen residencia en el extranjero.
 
 Los bonus (Azure, SQL Server, Microservices, Docker, REST API) suman, pero no abren la puerta por sí solos. Ver detalle en [DOCUMENTATION.md](DOCUMENTATION.md#6-motor-de-puntuación).
+
+Greenhouse mantiene su propio alcance geográfico (USA, México y Sudamérica) y las ofertas que ya devolvió otro portal se descartan por URL o por título + empresa, para no repetirlas en el correo.
 
 ## Despliegue en Azure
 
@@ -205,6 +210,7 @@ az functionapp config appsettings set --name fn-jobbot-trigger --resource-group 
   REQUEST_TIMEOUT_MS=15000 \
   ENABLE_DIRECT_SCRAPERS=false \
   ENABLE_BUMERAN=true \
+  ENABLE_GREENHOUSE=true \
   ALLOW_UNVERIFIED_FOREIGN_REMOTE=false \
   ADZUNA_APP_ID="<adzuna-app-id>" \
   ADZUNA_APP_KEY="<adzuna-app-key>"

@@ -1,10 +1,16 @@
 import { GEO_POLICY } from '../candidate-profile.config';
+import {
+  GREENHOUSE_LATAM_LOCATION_PATTERNS,
+  GREENHOUSE_NON_LATAM_LOCATION_PATTERNS,
+  GREENHOUSE_REMOTE_LOCATION_PATTERN,
+} from '../search-queries.config';
 import { RemoteType } from '../providers/job-provider.interface';
 import { NormalizedJob } from './job-normalizer.service';
 
 export type GeoScope =
   | 'peru-hybrid'
   | 'latam-remote'
+  | 'latam-expanded-remote'
   | 'international-remote'
   | 'unverified'
   | 'ineligible';
@@ -40,6 +46,10 @@ export class GeoEligibilityService {
   constructor(private readonly allowUnverifiedForeignRemote = false) {}
 
   decide(job: NormalizedJob): GeoDecision {
+    if (job.raw.sourceScope === 'greenhouse-latam') {
+      return this.decideGreenhouseLatam(job);
+    }
+
     const location = job.raw.location ?? '';
     const text = [
       job.raw.title,
@@ -148,6 +158,74 @@ export class GeoEligibilityService {
 
     return this.reject(
       `Remoto limitado a un país fuera del alcance (${location})`,
+    );
+  }
+
+  /**
+   * Greenhouse LATAM source scope. This source targets backend roles open to
+   * USA, Mexico and every South American country, so this scope deliberately
+   * accepts "Remote - USA" / "Remote - Mexico" offers that the default
+   * ADR-0003 policy would leave as `unverified`. It still requires a remote
+   * modality: on-site or hybrid roles abroad are not actionable from Lima.
+   */
+  private decideGreenhouseLatam(job: NormalizedJob): GeoDecision {
+    const location = job.raw.location ?? '';
+    const text = [
+      job.raw.title,
+      location,
+      job.raw.remoteType,
+      job.raw.tags.join(' '),
+      job.cleanDescription,
+    ].join(' ');
+    const modality = this.detectModality(job);
+
+    if (modality === 'hybrid') {
+      return matches(GEO_POLICY.limaPatterns, location)
+        ? this.accept(
+            'peru-hybrid',
+            `Híbrido en Lima/Callao (${location || 'sin ubicación'})`,
+          )
+        : this.reject(
+            `Híbrido fuera de Lima/Callao (${location || 'sin ubicación'})`,
+          );
+    }
+
+    if (modality === 'onsite') {
+      return this.reject(
+        `Presencial no admitido (${location || 'sin ubicación'})`,
+      );
+    }
+
+    if (modality === 'unknown') {
+      return this.reject(
+        `Modalidad no identificada (${location || 'sin ubicación'})`,
+      );
+    }
+
+    if (matches(GEO_POLICY.relocationPatterns, text)) {
+      return this.reject('La oferta exige reubicación');
+    }
+
+    if (matches([...GREENHOUSE_LATAM_LOCATION_PATTERNS], location)) {
+      return this.accept(
+        'latam-expanded-remote',
+        `Remoto LATAM ampliado: USA/México/Sudamérica (${location})`,
+      );
+    }
+
+    if (matches([...GREENHOUSE_NON_LATAM_LOCATION_PATTERNS], location)) {
+      return this.reject(`Remoto fuera del alcance LATAM/USA (${location})`);
+    }
+
+    if (GREENHOUSE_REMOTE_LOCATION_PATTERN.test(location)) {
+      return this.accept(
+        'latam-expanded-remote',
+        `Remoto sin restricción de país (${location || 'sin ubicación'})`,
+      );
+    }
+
+    return this.reject(
+      `Ubicación fuera del alcance LATAM/USA (${location || 'sin ubicación'})`,
     );
   }
 

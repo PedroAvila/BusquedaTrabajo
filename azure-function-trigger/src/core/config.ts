@@ -1,3 +1,5 @@
+import { DEFAULT_GREENHOUSE_BOARDS } from './search-queries.config';
+
 export interface SmtpConfig {
   host: string;
   port: number;
@@ -15,6 +17,9 @@ export interface AppConfig {
   requestTimeoutMs: number;
   enableDirectScrapers: boolean;
   enableBumeran: boolean;
+  enableGreenhouse: boolean;
+  /** Greenhouse board tokens (one company per token). */
+  greenhouseBoards: string[];
   /**
    * When false (default), a remote job located in a target country is only
    * accepted if the offer explicitly says it is open to Peru/LATAM/worldwide.
@@ -52,6 +57,22 @@ function readBoolean(env: Env, key: string, fallback: boolean): boolean {
   return ['true', '1', 'yes', 'y', 'on'].includes(raw.trim().toLowerCase());
 }
 
+function readList(
+  env: Env,
+  key: string,
+  fallback: readonly string[],
+): string[] {
+  const raw = env[key];
+  if (raw === undefined || raw.trim() === '') return [...fallback];
+
+  const values = raw
+    .split(',')
+    .map((value) => value.trim().toLowerCase())
+    .filter((value) => value.length > 0);
+
+  return values.length > 0 ? [...new Set(values)] : [...fallback];
+}
+
 /**
  * Reads configuration from Azure Function App Settings / local.settings.json.
  * All values are strings in Azure, so numbers and booleans are parsed here.
@@ -72,6 +93,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
     requestTimeoutMs: readNumber(env, 'REQUEST_TIMEOUT_MS', 15000),
     enableDirectScrapers: readBoolean(env, 'ENABLE_DIRECT_SCRAPERS', false),
     enableBumeran: readBoolean(env, 'ENABLE_BUMERAN', true),
+    enableGreenhouse: readBoolean(env, 'ENABLE_GREENHOUSE', true),
+    greenhouseBoards: readList(
+      env,
+      'GREENHOUSE_BOARDS',
+      DEFAULT_GREENHOUSE_BOARDS,
+    ),
     allowUnverifiedForeignRemote: readBoolean(
       env,
       'ALLOW_UNVERIFIED_FOREIGN_REMOTE',

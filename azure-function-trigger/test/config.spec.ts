@@ -9,6 +9,8 @@ describe('config', () => {
     expect(config.maxJobsInEmail).toBe(25);
     expect(config.requestTimeoutMs).toBe(15000);
     expect(config.enableBumeran).toBe(true);
+    expect(config.enableGreenhouse).toBe(true);
+    expect(config.greenhouseBoards).toContain('gitlab');
     expect(config.allowUnverifiedForeignRemote).toBe(false);
     expect(config.adzunaAppId).toBe('');
     expect(config.adzunaAppKey).toBe('');
@@ -26,6 +28,8 @@ describe('config', () => {
       SMTP_SECURE: 'false',
       ENABLE_DIRECT_SCRAPERS: 'true',
       ENABLE_BUMERAN: 'false',
+      ENABLE_GREENHOUSE: 'false',
+      GREENHOUSE_BOARDS: ' Stripe, gitlab ,stripe ',
       ALLOW_UNVERIFIED_FOREIGN_REMOTE: 'true',
       ADZUNA_APP_ID: 'app-id',
       ADZUNA_APP_KEY: 'app-key',
@@ -38,6 +42,8 @@ describe('config', () => {
     expect(config.smtp.secure).toBe(false);
     expect(config.enableDirectScrapers).toBe(true);
     expect(config.enableBumeran).toBe(false);
+    expect(config.enableGreenhouse).toBe(false);
+    expect(config.greenhouseBoards).toEqual(['stripe', 'gitlab']);
     expect(config.allowUnverifiedForeignRemote).toBe(true);
     expect(config.adzunaAppId).toBe('app-id');
     expect(config.adzunaAppKey).toBe('app-key');

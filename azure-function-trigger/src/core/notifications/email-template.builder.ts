@@ -174,6 +174,8 @@ export class EmailTemplateBuilder {
         return '🇵🇪 Híbrido Perú';
       case 'latam-remote':
         return '🏠 Remoto LATAM';
+      case 'latam-expanded-remote':
+        return '🌎 Remoto LATAM/USA';
       case 'international-remote':
         return '🌎 Remoto internacional';
       case 'unverified':

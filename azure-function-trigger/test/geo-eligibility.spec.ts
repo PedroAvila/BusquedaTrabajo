@@ -352,3 +352,73 @@ describe('GeoEligibilityService', () => {
     ).toBe('ineligible');
   });
 });
+
+describe('GeoEligibilityService — Greenhouse LATAM source scope', () => {
+  it('accepts remote roles in USA, Mexico and South America', () => {
+    for (const location of [
+      'Remote - USA',
+      'Remote - Mexico',
+      'Remote - Brazil',
+      'Remote - Argentina',
+      'Remote - Colombia',
+      'Remote - Chile',
+    ]) {
+      expect(
+        scopeFor(makeJob({ location, sourceScope: 'greenhouse-latam' })),
+      ).toBe('latam-expanded-remote');
+    }
+  });
+
+  it('accepts a Greenhouse remote role without a country', () => {
+    expect(
+      scopeFor(
+        makeJob({ location: 'Remote', sourceScope: 'greenhouse-latam' }),
+      ),
+    ).toBe('latam-expanded-remote');
+  });
+
+  it('still rejects locations outside the requested scope', () => {
+    expect(
+      scopeFor(
+        makeJob({
+          location: 'Remote - United Kingdom',
+          sourceScope: 'greenhouse-latam',
+        }),
+      ),
+    ).toBe('ineligible');
+    expect(
+      scopeFor(
+        makeJob({
+          location: 'Remote - Canada',
+          sourceScope: 'greenhouse-latam',
+        }),
+      ),
+    ).toBe('ineligible');
+  });
+
+  it('still rejects on-site and unidentifiable modalities', () => {
+    expect(
+      scopeFor(
+        makeJob({
+          location: 'Mexico City',
+          remoteType: 'onsite',
+          sourceScope: 'greenhouse-latam',
+        }),
+      ),
+    ).toBe('ineligible');
+    expect(
+      scopeFor(
+        makeJob({
+          location: 'Mexico City',
+          remoteType: 'unknown',
+          sourceScope: 'greenhouse-latam',
+          description: 'C# .NET Azure backend role.',
+        }),
+      ),
+    ).toBe('ineligible');
+  });
+
+  it('does not change the default policy for other sources', () => {
+    expect(scopeFor(makeJob({ location: 'Remote - USA' }))).toBe('unverified');
+  });
+});

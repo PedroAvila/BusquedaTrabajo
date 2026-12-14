@@ -11,6 +11,7 @@ import { ArbeitnowProvider } from './providers/implementations/arbeitnow.provide
 import { BumeranProvider } from './providers/implementations/bumeran.provider';
 import { ComputrabajoProvider } from './providers/implementations/computrabajo.provider';
 import { GetOnBoardProvider } from './providers/implementations/getonboard.provider';
+import { GreenhouseProvider } from './providers/implementations/greenhouse.provider';
 import { HimalayasProvider } from './providers/implementations/himalayas.provider';
 import { JobicyProvider } from './providers/implementations/jobicy.provider';
 import { JobTechSwedenProvider } from './providers/implementations/jobtech-sweden.provider';
@@ -50,6 +51,7 @@ export async function createJobSearchRunner(
     new JSearchAggregatorProvider(config),
     new LinkedInGuestProvider(config),
     new ComputrabajoProvider(config),
+    new GreenhouseProvider(config),
   ];
 
   let seenRepo: SeenJobsRepository;

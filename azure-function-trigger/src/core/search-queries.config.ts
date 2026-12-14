@@ -242,3 +242,157 @@ export const ADZUNA_COUNTRIES = [
 ] as const;
 
 export const ADZUNA_QUERY = '.NET';
+
+/**
+ * Greenhouse does not expose a global search endpoint: each company publishes
+ * its own board at boards-api.greenhouse.io/v1/boards/{board}/jobs. This source
+ * complements the existing portals and covers companies that regularly publish
+ * backend roles open to the Americas, Mexico and South America. Offers already
+ * returned by another portal are discarded by the orchestrator so the email
+ * does not repeat them. Override the list with GREENHOUSE_BOARDS
+ * (comma-separated tokens).
+ */
+export const GREENHOUSE_SOURCE = 'Greenhouse';
+
+export const DEFAULT_GREENHOUSE_BOARDS = [
+  'affirm',
+  'brex',
+  'canonical',
+  'circleci',
+  'coinbase',
+  'cloudflare',
+  'datadog',
+  'dropbox',
+  'fivetran',
+  'gitlab',
+  'grafanalabs',
+  'instacart',
+  'lyft',
+  'mongodb',
+  'okta',
+  'pinterest',
+  'reddit',
+  'singlestore',
+  'stripe',
+  'twilio',
+] as const;
+
+/**
+ * Greenhouse boards also publish sales, marketing and support roles. This
+ * pre-filter keeps only titles related to the candidate's backend stack before
+ * downloading full descriptions.
+ */
+export const GREENHOUSE_TITLE_PATTERNS = [
+  /\bbackend\b/i,
+  /\bback[-\s]?end\b/i,
+  /\.net\b/i,
+  /\bc#/i,
+  /\bnode(?:\.js)?\b/i,
+  /\bnestjs\b/i,
+  /\btypescript\b/i,
+] as const;
+
+/**
+ * Market scope for this source: USA, Mexico, Central America, the Caribbean
+ * and every South American country, plus global remote roles. This is only a
+ * pre-filter to avoid downloading unrelated boards; GeoEligibilityService
+ * still makes the final eligibility decision.
+ */
+export const GREENHOUSE_LATAM_LOCATION_PATTERNS = [
+  /\blatam\b/i,
+  /\blatin\s*america\b/i,
+  /\blatinoam[eé]rica\b/i,
+  /\bam[eé]rica\s+latina\b/i,
+  /\bsouth\s*america\b/i,
+  /\bsudam[eé]rica\b/i,
+  /\bcentral\s*america\b/i,
+  /\bcentroam[eé]rica\b/i,
+  /\bcaribbean\b/i,
+  /\bcaribe\b/i,
+  /\bamericas?\b/i,
+  /\bnorth\s*america\b/i,
+  /\busa\b/i,
+  /\bu\.?\s?s\.?\s?a?\.?(?=\b|$)/i,
+  /\bunited\s+states\b/i,
+  /\bmexico\b/i,
+  /\bm[eé]xico\b/i,
+  /\bbrazil\b/i,
+  /\bbrasil\b/i,
+  /\bargentina\b/i,
+  /\bcolombia\b/i,
+  /\bchile\b/i,
+  /\bper[uú]\b/i,
+  /\becuador\b/i,
+  /\bbolivia\b/i,
+  /\bparaguay\b/i,
+  /\buruguay\b/i,
+  /\bvenezuela\b/i,
+  /\bguyana\b/i,
+  /\bsuriname\b/i,
+  /\bcosta\s*rica\b/i,
+  /\bpanama\b/i,
+  /\bpanam[aá]\b/i,
+  /\bguatemala\b/i,
+  /\bhonduras\b/i,
+  /\bel\s*salvador\b/i,
+  /\bnicaragua\b/i,
+  /\bbelize\b/i,
+  /\bdominican\s+republic\b/i,
+  /\bpuerto\s*rico\b/i,
+] as const;
+
+/**
+ * Countries and regions outside this source's requested scope. They are used
+ * only to discard boards that publish mostly EMEA/APAC roles. If a location
+ * mentions both a target and a non-target country, the target wins.
+ */
+export const GREENHOUSE_NON_LATAM_LOCATION_PATTERNS = [
+  /\bunited\s+kingdom\b/i,
+  /\bu\.k\.\b/i,
+  /\buk\b/i,
+  /\bengland\b/i,
+  /\bscotland\b/i,
+  /\bireland\b/i,
+  /\bgermany\b/i,
+  /\bdeutschland\b/i,
+  /\bfrance\b/i,
+  /\bspain\b/i,
+  /\bespa[nñ]a\b/i,
+  /\bportugal\b/i,
+  /\bpoland\b/i,
+  /\bpolska\b/i,
+  /\bcanada\b/i,
+  /\baustralia\b/i,
+  /\bindia\b/i,
+  /\bjapan\b/i,
+  /\bsingapore\b/i,
+  /\bsouth\s*korea\b/i,
+  /\bisrael\b/i,
+  /\bitaly\b/i,
+  /\bitalia\b/i,
+  /\bnetherlands\b/i,
+  /\bswitzerland\b/i,
+  /\bsweden\b/i,
+  /\bnorway\b/i,
+  /\bdenmark\b/i,
+  /\bfinland\b/i,
+  /\bbelgium\b/i,
+  /\baustria\b/i,
+  /\bczech(?:ia)?\b/i,
+  /\bromania\b/i,
+  /\bukraine\b/i,
+  /\bturkey\b/i,
+  /\bt[uü]rkiye\b/i,
+  /\bemea\b/i,
+  /\beurope\b/i,
+  /\beuropa\b/i,
+  /\bapac\b/i,
+  /\basia\b/i,
+  /\bafrica\b/i,
+  /\bmiddle\s*east\b/i,
+  /\buae\b/i,
+  /\bdubai\b/i,
+] as const;
+
+export const GREENHOUSE_REMOTE_LOCATION_PATTERN =
+  /\b(remote|anywhere|worldwide|world\s*wide|global|home\s*based|distributed)\b/i;

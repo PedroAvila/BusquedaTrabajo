@@ -19,9 +19,10 @@ export interface ScoredJob {
 const GEO_PRIORITY: Record<GeoScope, number> = {
   'peru-hybrid': 0,
   'latam-remote': 1,
-  'international-remote': 2,
-  unverified: 3,
-  ineligible: 4,
+  'latam-expanded-remote': 2,
+  'international-remote': 3,
+  unverified: 4,
+  ineligible: 5,
 };
 
 export class ProfileMatcherService {

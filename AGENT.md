@@ -112,6 +112,8 @@ curl -X POST http://localhost:7071/api/jobs/run
 | `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | Opcional; activa Adzuna (UK/DE/FR/PL/AU/CA/US/EU) |
 | `ENABLE_DIRECT_SCRAPERS` | Opcional; activa LinkedIn/Computrabajo directos |
 | `ENABLE_BUMERAN` | Activa Bumeran (Perú); `true` por defecto |
+| `ENABLE_GREENHOUSE` | Activa Greenhouse (boards de USA/México/Sudamérica); `true` por defecto |
+| `GREENHOUSE_BOARDS` | Tokens de empresas de Greenhouse separados por coma; si falta usa la lista curada |
 | `ALLOW_UNVERIFIED_FOREIGN_REMOTE` | `true` acepta "Remote - país objetivo" sin confirmar apertura; `false` por defecto |
 
 ## Tests
@@ -120,7 +122,7 @@ Corren con Jest y no necesitan levantar la Function.
 
 ```bash
 cd azure-function-trigger
-npm test               # 92 tests
+npm test               # 104 tests
 npm run test:cov       # Cobertura
 ```
 

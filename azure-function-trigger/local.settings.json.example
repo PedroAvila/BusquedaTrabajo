@@ -14,6 +14,8 @@
     "REQUEST_TIMEOUT_MS": "15000",
     "ENABLE_DIRECT_SCRAPERS": "false",
     "ENABLE_BUMERAN": "true",
+    "ENABLE_GREENHOUSE": "true",
+    "GREENHOUSE_BOARDS": "affirm,brex,canonical,circleci,coinbase,cloudflare,datadog,dropbox,fivetran,gitlab,grafanalabs,instacart,lyft,mongodb,okta,pinterest,reddit,singlestore,stripe,twilio",
     "ALLOW_UNVERIFIED_FOREIGN_REMOTE": "false",
     "JSEARCH_API_KEY": "",
     "ADZUNA_APP_ID": "",

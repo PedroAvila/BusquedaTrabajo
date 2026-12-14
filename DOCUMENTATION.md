@@ -45,7 +45,7 @@ flowchart LR
     Timer["⏰ Timer Trigger\n08:00 Lima"] --> Run["runJobSearch()"]
     Http["🌐 POST /api/jobs/run\nfunction key"] --> Run
     Run --> Config["Config + validación"]
-    Run --> Providers["16 proveedores"]
+    Run --> Providers["17 proveedores"]
     Providers --> Match["Normalización + Scoring"]
     Match --> Store["Azure Table Storage"]
     Store --> Mail["Gmail SMTP\nCorreo HTML"]
@@ -124,6 +124,7 @@ El orquestador usa `Promise.allSettled()`: si un portal falla o bloquea la petic
 | **We Work Remotely** | RSS | ✅ Activo | Backend y full-stack remoto |
 | **Working Nomads** | API JSON | ✅ Activo | Remoto global, empresas europeas |
 | **Get on Board** | API JSON | ✅ Activo | Backend LATAM |
+| **Greenhouse** | API JSON por board | ✅ Activo | Backend remoto USA/México/Sudamérica (`GREENHOUSE_BOARDS`) |
 | **Bumeran** | Sitemap + JSON-LD | ✅ Activo | Perú/LATAM (puede bloquear) |
 | **Arbeitnow** | API JSON | ✅ Activo | Alemania (remoto y presencial) |
 | **JobTech Dev** | API JSON | ✅ Activo | Suecia (Arbetsförmedlingen) |
@@ -137,6 +138,8 @@ El orquestador usa `Promise.allSettled()`: si un portal falla o bloquea la petic
 Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y los reportan en el correo sin interrumpir el resto.
 
 **Bumeran** publica un sitemap diario de avisos y renderiza sus páginas para agentes de búsqueda. El proveedor descarga el sitemap, prefiltra por tecnología y antigüedad y luego lee el `JobPosting` JSON-LD de cada detalle. Si el portal devuelve el shell JavaScript o un reto anti-bot, el proveedor queda como `blocked` y no afecta a los demás.
+
+**Greenhouse** no tiene búsqueda global: cada empresa publica su board en `boards-api.greenhouse.io/v1/boards/{token}/jobs`. El proveedor recorre los tokens de `GREENHOUSE_BOARDS`, prefiltra por título de backend y por ubicación (USA, México, Centroamérica, Caribe y Sudamérica), y descarga el detalle de cada coincidencia para que el matcher tenga descripción. Las ofertas que otro portal ya devolvió se descartan por URL canónica o por título + empresa para no repetirlas.
 
 ### Consultas por portal
 
@@ -153,6 +156,7 @@ Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y 
 | **JobTech** | `q` + `limit` | `.NET`, `C#`, `backend` |
 | **NAV** | `q` + `size` | `utvikler`, `.NET` |
 | **Adzuna** | `what` + país | `.NET` en `gb`, `de`, `fr`, `nl`, `pl`, `au`, `ca`, `us`, `es`, `it`, `at`, `be`, `ch` |
+| **Greenhouse** | Board por empresa + prefiltro local | Títulos `backend`/`.NET`/`C#`/`Node`/`NestJS`/`TypeScript`; ubicación USA/México/Sudamérica o remoto global |
 
 Notas:
 
@@ -162,6 +166,7 @@ Notas:
 - **GetOnBoard** devuelve descripciones completas, así que admite queries genéricas de backend. La consulta `dotnet` devuelve cero; se usa `c#`.
 - **Bumeran** no acepta búsquedas por texto: su cobertura depende del regex de slugs del sitemap.
 - **Adzuna** se omite si faltan `ADZUNA_APP_ID`/`ADZUNA_APP_KEY`. Los portales europeos de API pública (Arbeitnow, JobTech, NAV, Landing.jobs, Working Nomads) no requieren clave.
+- **Greenhouse** usa `GREENHOUSE_BOARDS` (lista curada por defecto). Si una empresa no está en la lista, no se consulta. Las búsquedas de USA/México/Sudamérica se aceptan con un alcance propio (`sourceScope`) sin relajar la política del resto de portales.
 
 ---
 
@@ -214,9 +219,12 @@ Fuente de verdad: `GEO_POLICY` en `candidate-profile.config.ts`. Lógica pura: `
 | Remoto de país objetivo sin señal de apertura | ❌ Rechazar (salvo `ALLOW_UNVERIFIED_FOREIGN_REMOTE=true`) | `unverified` |
 | Remoto que exige residencia, visa o permiso de trabajo extranjero | ❌ Rechazar | `ineligible` |
 | Remoto de país fuera de la lista objetivo | ❌ Rechazar | `ineligible` |
+| Remoto Greenhouse en USA, México, Centroamérica, Caribe o Sudamérica | ✅ Aceptar solo para esa fuente | `latam-expanded-remote` |
 | Híbrido fuera de Lima/Callao, o cualquier presencial | ❌ Rechazar | `ineligible` |
 
 Países objetivo: Alemania, Suecia, Francia, Reino Unido (incluida Escocia), USA, Irlanda, Canadá, Noruega, Australia, Malta, Estonia, Polonia, Serbia, Suiza, Austria, Bélgica, Hungría, Dinamarca, Países Bajos (Holanda) y el resto de Europa. Un "Remote - USA" ambiguo se descarta por defecto; se puede aceptar con `ALLOW_UNVERIFIED_FOREIGN_REMOTE=true`, pero nunca un país fuera de la lista. Los requisitos de zona horaria (`overlap EST/CET`) no excluyen: desde Lima se cubre EST y parcialmente CET.
+
+Greenhouse es la excepción solicitada: sus ofertas llevan `sourceScope: 'greenhouse-latam'` y aceptan remoto en USA, México, Centroamérica, Caribe y Sudamérica sin cambiar la política de los demás portales. Siguen excluyéndose presenciales, híbridos fuera de Lima y ubicaciones EMEA/APAC/Canadá.
 
 Los descartes geográficos se registran en el log con título, empresa y motivo (máximo 20 por corrida) para poder ajustar los patrones.
 
@@ -307,6 +315,8 @@ El badge geográfico indica por qué la oferta es elegible, y su `title` muestra
 | `REQUEST_TIMEOUT_MS` | `15000` | Timeout por portal |
 | `ENABLE_DIRECT_SCRAPERS` | `false` | LinkedIn/Computrabajo directos |
 | `ENABLE_BUMERAN` | `true` | Activa Bumeran (Perú) |
+| `ENABLE_GREENHOUSE` | `true` | Activa Greenhouse (USA/México/Sudamérica) |
+| `GREENHOUSE_BOARDS` | lista curada | Tokens de empresas de Greenhouse separados por coma |
 | `ALLOW_UNVERIFIED_FOREIGN_REMOTE` | `false` | Acepta "Remote - país objetivo" sin confirmar que admita Perú |
 | `JSEARCH_API_KEY` | vacío | RapidAPI JSearch |
 | `ADZUNA_APP_ID` | vacío | Adzuna app id; vacío = Adzuna desactivado |
@@ -329,7 +339,7 @@ La validación falla con un mensaje claro si `DRY_RUN=false` y faltan credencial
 
 Solo se crearon abstracciones donde hay variantes reales:
 
-- `JobProvider` → 16 portales.
+- `JobProvider` → 17 portales.
 - `SeenJobsRepository` → Azure Table Storage vs. JSON local.
 
 No se usan CQRS, Event Bus, Redis, colas ni DDD.
