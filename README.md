@@ -148,6 +148,26 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 | `MAIL_FROM` | Remitente | `Job Search Bot <SMTP_USER>` |
 | `MAIL_TO` | Destino | `SMTP_USER` |
 
+### ⏳ Pendiente: activar Adzuna (gratuito para uso personal)
+
+Landing.jobs ya está activo (API pública, sin clave). Para activar Adzuna:
+
+1. Registrarse en [developer.adzuna.com/signup](https://developer.adzuna.com/signup) marcando **"Personal job search"** (no pide tarjeta; entrega `app_id` y `app_key` al instante).
+2. Copiar las credenciales en `azure-function-trigger/local.settings.json`:
+   ```json
+   "ADZUNA_APP_ID": "<adzuna-app-id>",
+   "ADZUNA_APP_KEY": "<adzuna-app-key>"
+   ```
+3. Cargarlas también como App Settings de la Function en Azure:
+   ```bash
+   az functionapp config appsettings set --name fn-jobbot-trigger --resource-group rg-jobbot --settings \
+     ADZUNA_APP_ID="<adzuna-app-id>" \
+     ADZUNA_APP_KEY="<adzuna-app-key>"
+   ```
+4. Verificar en los logs que Adzuna deja de aparecer como `skipped` (los App Settings se aplican sin redesplegar).
+
+Notas: Adzuna se consulta país por país (no hay endpoint único "Europa"); el plan gratuito es para uso personal/evaluación y el código actual hace 13 consultas diarias (1 por país), muy por debajo del límite.
+
 ## Búsquedas y scoring
 
 Las queries viven en **`src/core/search-queries.config.ts`** (fuente única de verdad). Cada portal usa su formato:

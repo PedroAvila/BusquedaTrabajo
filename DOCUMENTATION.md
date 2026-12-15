@@ -348,6 +348,8 @@ El badge geográfico indica por qué la oferta es elegible, y su `title` muestra
 
 La validación falla con un mensaje claro si `DRY_RUN=false` y faltan credenciales SMTP, o si corre en Azure sin `AZURE_STORAGE_CONNECTION_STRING`.
 
+**Pendiente (Adzuna):** registrar una cuenta gratuita en https://developer.adzuna.com/signup con la opción "Personal job search" y copiar `app_id`/`app_key` en `local.settings.json` y en los App Settings de Azure como `ADZUNA_APP_ID` y `ADZUNA_APP_KEY`. Landing.jobs no requiere clave ni registro.
+
 ---
 
 ## 11. Decisiones de diseño
