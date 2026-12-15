@@ -36,7 +36,7 @@ const RELEVANT_SLUG_PATTERN = new RegExp(
   '(?:^|[-/])(?:net|dotnet|asp-net|net-core|csharp|c-sharp|azure|' +
     'backend|back-end|fullstack|full-stack|node|nodejs|node-js|nestjs|' +
     'nest-js|nest|typescript|devops|cloud|software|developer|desarrollador|' +
-    'programador)(?=[-/.]|$)',
+    'programador|analista|tech|lead)(?=[-/.]|$)',
   'i',
 );
 

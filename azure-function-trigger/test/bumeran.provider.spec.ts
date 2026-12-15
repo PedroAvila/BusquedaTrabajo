@@ -106,6 +106,21 @@ describe('BumeranProvider helpers', () => {
     ).toBe(true);
     expect(
       isRelevantBumeranUrl(
+        'https://www.bumeran.com.pe/empleos/analista-programador-net-1118682204.html',
+      ),
+    ).toBe(true);
+    expect(
+      isRelevantBumeranUrl(
+        'https://www.bumeran.com.pe/empleos/tech-lead-1118682205.html',
+      ),
+    ).toBe(true);
+    expect(
+      isRelevantBumeranUrl(
+        'https://www.bumeran.com.pe/empleos/desarrollador-full-stack-1118682206.html',
+      ),
+    ).toBe(true);
+    expect(
+      isRelevantBumeranUrl(
         'https://www.bumeran.com.pe/empleos/vendedor-de-cafe-1118682201.html',
       ),
     ).toBe(false);

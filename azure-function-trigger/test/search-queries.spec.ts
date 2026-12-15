@@ -45,6 +45,11 @@ describe('search query catalog', () => {
         'Backend Engineer',
         'Software Engineer Backend',
         'Desarrollador Backend',
+        'Full Stack .NET',
+        'Software Engineer .NET',
+        'Analista Programador',
+        'Tech Lead',
+        'Desarrollador Full Stack',
       ]),
     );
   });
@@ -54,6 +59,28 @@ describe('search query catalog', () => {
 
     expect(new Set(texts).size).toBe(texts.length);
     expect(texts.some((text) => /nesjs/i.test(text))).toBe(false);
+  });
+
+  it('does not search for "Arquitecto .NET"', () => {
+    const texts = SEARCH_QUERIES.map((query) => query.text);
+
+    expect(texts.some((text) => /arquitecto/i.test(text))).toBe(false);
+  });
+
+  it('searches the common Peru titles on full-text portals', () => {
+    expect(GETONBOARD_QUERIES).toEqual(
+      expect.arrayContaining([
+        'full stack .net',
+        'backend engineer',
+        'software engineer .net',
+        'analista programador',
+        'tech lead',
+        'desarrollador full stack',
+      ]),
+    );
+    expect(LINKEDIN_QUERIES).toEqual(
+      expect.arrayContaining(['"Full Stack .NET"', '"Software Engineer .NET"']),
+    );
   });
 
   it('uses exact phrases for LinkedIn', () => {
@@ -94,10 +121,20 @@ describe('search query catalog', () => {
         'nestjs',
         'typescript',
         'backend',
+        'full-stack',
+        'analista-programador',
+        'tech-lead',
       ]),
     );
     expect(COMPUTRABAJO_LIMA_SLUGS).toEqual(
-      expect.arrayContaining(['net', 'c-sharp', 'backend']),
+      expect.arrayContaining([
+        'net',
+        'c-sharp',
+        'backend',
+        'full-stack',
+        'analista-programador',
+        'tech-lead',
+      ]),
     );
     expect(
       COMPUTRABAJO_SEARCHES.some((search) => search.scope === 'lima'),

@@ -152,10 +152,10 @@ Todas las variables se configuran como **App Settings** de la Function o en `loc
 
 Las queries viven en **`src/core/search-queries.config.ts`** (fuente única de verdad). Cada portal usa su formato:
 
-- **LinkedIn:** frases exactas con comillas (`.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer`).
+- **LinkedIn:** frases exactas con comillas (`.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer`, `Full Stack .NET`, `Software Engineer .NET`).
 - **JSearch:** 5 queries por corrida con `remote_jobs_only`; dos globales/LATAM y tres países rotativos entre `ie`, `ee`, `mt`, `rs`, `ch`, `at`, `be`, `au`, `pl`, `hu`, `dk` y `nl` para cubrir los huecos de Adzuna sin agotar la cuota gratuita.
-- **Computrabajo:** slugs remotos (`/trabajo-de-{slug}-en-remoto`) y de Lima (`/trabajo-de-{slug}-en-lima`) para capturar híbridas.
-- **GetOnBoard:** búsqueda por texto (`c#`, `nestjs`, `node.js`, `typescript`, `backend`).
+- **Computrabajo:** slugs remotos (`/trabajo-de-{slug}-en-remoto`) y de Lima (`/trabajo-de-{slug}-en-lima`) para capturar híbridas; incluye `full-stack`, `analista-programador` y `tech-lead`.
+- **GetOnBoard:** búsqueda por texto (`c#`, `nestjs`, `node.js`, `typescript`, `backend`, `full stack .net`, `backend engineer`, `software engineer .net`, `analista programador`, `tech lead`, `desarrollador full stack`).
 - **Bumeran:** sitemap + regex de slugs, porque no acepta búsqueda por texto.
 - **Jobicy:** dos consultas por `geo` (`latam`, `europe`).
 - **JobTech / NAV:** consultas en inglés y en el idioma local (`.NET`, `backend`, `utvikler`).

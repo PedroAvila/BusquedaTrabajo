@@ -147,11 +147,11 @@ Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y 
 
 | Portal | Formato | Consultas |
 |---|---|---|
-| **LinkedIn** | `keywords` con frases exactas entre comillas | `.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer` |
+| **LinkedIn** | `keywords` con frases exactas entre comillas | `.NET Developer`, `C# Developer`, `NestJS Developer`, `Node.js Developer`, `Full Stack .NET`, `Software Engineer .NET` |
 | **JSearch** | Texto libre con filtro remoto y `country` opcional | 5 queries por corrida: 2 globales/LATAM + 3 países rotativos de `ie`, `ee`, `mt`, `rs`, `ch`, `at`, `be`, `au`, `pl`, `hu`, `dk`, `nl` |
-| **Computrabajo** | Slug: `/trabajo-de-{slug}-en-{remoto\|lima}` | remoto: `net`, `c-sharp`, `node-js`, `nestjs`, `typescript`, `backend`; Lima: `net`, `c-sharp`, `backend` |
-| **GetOnBoard** | `/api/v0/search/jobs?query=...` | `c#`, `nestjs`, `node.js`, `typescript`, `backend`, `desarrollador backend` |
-| **Bumeran** | Sitemap + regex de slugs | `net`, `dotnet`, `asp-net`, `net-core`, `csharp`, `node`, `nodejs`, `node-js`, `nestjs`, `nest-js`, `nest`, `typescript`, `backend` |
+| **Computrabajo** | Slug: `/trabajo-de-{slug}-en-{remoto\|lima}` | remoto: `net`, `c-sharp`, `node-js`, `nestjs`, `typescript`, `backend`, `full-stack`, `analista-programador`, `tech-lead`; Lima: `net`, `c-sharp`, `backend`, `full-stack`, `analista-programador`, `tech-lead` |
+| **GetOnBoard** | `/api/v0/search/jobs?query=...` | `c#`, `nestjs`, `node.js`, `typescript`, `backend`, `desarrollador backend`, `full stack .net`, `backend engineer`, `software engineer .net`, `analista programador`, `tech lead`, `desarrollador full stack` |
+| **Bumeran** | Sitemap + regex de slugs | `net`, `dotnet`, `asp-net`, `net-core`, `csharp`, `node`, `nodejs`, `node-js`, `nestjs`, `nest-js`, `nest`, `typescript`, `backend`, `analista`, `tech`, `lead` |
 | **Jobicy** | `geo` + `industry=dev` | `latam`, `europe` |
 | **JobTech** | `q` + `limit` | `.NET`, `C#`, `backend` |
 | **NAV** | `q` + `size` | `utvikler`, `.NET` |
@@ -160,7 +160,7 @@ Los adaptadores directos detectan bloqueos (`403/429/999`, authwall, captcha) y 
 
 Notas:
 
-- **LinkedIn** no expone descripción en las tarjetas guest, por eso solo se consultan títulos con stack. Las tarjetas sin descripción se puntúan con el bonus de stack en el título.
+- **LinkedIn** no expone descripción en las tarjetas guest, por eso solo se consultan títulos con stack (incluidos `Full Stack .NET` y `Software Engineer .NET`). Las tarjetas sin descripción se puntúan con el bonus de stack en el título; los títulos genéricos (`Backend Engineer`, `Tech Lead`, etc.) se buscan en portales que sí entregan descripción.
 - **JSearch** usa 5 queries por corrida para no agotar la cuota gratuita (≈150 requests/mes). Dos son globales/LATAM y tres rotan por día entre los países sin edición de Adzuna o solicitados para remoto desde Perú: `ie`, `ee`, `mt`, `rs`, `ch`, `at`, `be`, `au`, `pl`, `hu`, `dk` y `nl`. La ventana de publicación es de 7 días para que la rotación no pierda avisos entre consultas del mismo país.
 - **Computrabajo** y **LinkedIn** esperan entre requests y toleran fallos parciales; un bloqueo no cancela las demás consultas. La variante `lima` es clave para las híbridas.
 - **GetOnBoard** devuelve descripciones completas, así que admite queries genéricas de backend. La consulta `dotnet` devuelve cero; se usa `c#`.

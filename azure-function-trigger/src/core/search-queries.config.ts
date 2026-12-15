@@ -23,6 +23,8 @@ export const QUERY_CATALOG: Readonly<
       'Senior .NET Developer',
       'C# Developer',
       'C# Backend Developer',
+      'Full Stack .NET',
+      'Software Engineer .NET',
     ],
     es: ['Desarrollador .NET', 'Desarrollador Backend .NET'],
   },
@@ -41,8 +43,13 @@ export const QUERY_CATALOG: Readonly<
       'Senior Backend Developer',
       'Backend Engineer',
       'Software Engineer Backend',
+      'Tech Lead',
     ],
-    es: ['Desarrollador Backend'],
+    es: [
+      'Desarrollador Backend',
+      'Analista Programador',
+      'Desarrollador Full Stack',
+    ],
   },
 };
 
@@ -75,6 +82,8 @@ export const LINKEDIN_QUERIES = [
   '"C# Developer"',
   '"NestJS Developer"',
   '"Node.js Developer"',
+  '"Full Stack .NET"',
+  '"Software Engineer .NET"',
 ];
 
 /**
@@ -168,10 +177,20 @@ export const COMPUTRABAJO_SLUGS = [
   'nestjs',
   'typescript',
   'backend',
+  'full-stack',
+  'analista-programador',
+  'tech-lead',
 ];
 
 /** Only the core stack is searched in Lima to keep the run short. */
-export const COMPUTRABAJO_LIMA_SLUGS = ['net', 'c-sharp', 'backend'];
+export const COMPUTRABAJO_LIMA_SLUGS = [
+  'net',
+  'c-sharp',
+  'backend',
+  'full-stack',
+  'analista-programador',
+  'tech-lead',
+];
 
 export interface ComputrabajoSearch {
   slug: string;
@@ -205,6 +224,12 @@ export const GETONBOARD_QUERIES = [
   'typescript',
   'backend',
   'desarrollador backend',
+  'full stack .net',
+  'backend engineer',
+  'software engineer .net',
+  'analista programador',
+  'tech lead',
+  'desarrollador full stack',
 ];
 
 /**
