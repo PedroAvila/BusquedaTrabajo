@@ -1,3 +1,5 @@
+export type KeywordStack = 'core' | 'secondary';
+
 export interface WeightedKeyword {
   label: string;
   patterns: RegExp[];
@@ -8,6 +10,12 @@ export interface WeightedKeyword {
    * discards it even if it collects points from cloud or database bonuses.
    */
   required?: boolean;
+  /**
+   * `core` is the Microsoft/.NET specialty (C#, .NET, ASP.NET). `secondary`
+   * is the Node/NestJS/TypeScript stack: it is accepted, but receives less
+   * weight and a discount when there is no Microsoft stack in the offer.
+   */
+  stack?: KeywordStack;
 }
 
 /**
@@ -26,8 +34,9 @@ export const CANDIDATE_PROFILE = {
     {
       label: 'C#',
       patterns: [/\bc#(?!\w)/i, /\bcsharp\b/i, /\bc\s*sharp\b/i],
-      weight: 22,
+      weight: 26,
       required: true,
+      stack: 'core',
     },
     {
       label: '.NET',
@@ -36,44 +45,41 @@ export const CANDIDATE_PROFILE = {
         /\bdotnet\b/i,
         /\bnet\s*(?:core|framework)\b/i,
       ],
-      weight: 22,
+      weight: 26,
       required: true,
+      stack: 'core',
     },
     {
-      label: 'ASP.NET / Web API',
-      patterns: [
-        /\basp\.net\b/i,
-        /\basp\s*net\b/i,
-        /\bweb\s*api\b/i,
-        /\bwebapi\b/i,
-      ],
+      label: 'ASP.NET',
+      // Generic "Web API" lives in bonusKeywords: it is not enough to open
+      // the stack gate (Java/Node offers often say "web APIs" too).
+      patterns: [/\basp\.net\b/i, /\basp\s*net\b/i],
       weight: 10,
       required: true,
+      stack: 'core',
     },
     {
       label: 'NestJS',
       patterns: [/\bnest\s*\.?\s*js\b/i, /\bnestjs\b/i],
-      weight: 18,
+      weight: 14,
       required: true,
+      stack: 'secondary',
     },
     {
       label: 'Node.js',
-      patterns: [/\bnode\s*\.?\s*js\b/i, /\bnodejs\b/i],
+      // Single entry: Node.js, NodeJS and standalone Node are aliases and
+      // must not be scored twice when both spellings appear.
+      patterns: [/\bnode(?:\.?\s*js)?\b/i],
       weight: 14,
       required: true,
-    },
-    {
-      label: 'Node (solo)',
-      // Matches "Node" but not "Node.js"/"NodeJS", which are scored above.
-      patterns: [/\bnode\b(?!\s*\.?\s*js\b)/i],
-      weight: 14,
-      required: true,
+      stack: 'secondary',
     },
     {
       label: 'TypeScript',
+      // Secondary signal only: it does not open the stack gate by itself.
       patterns: [/\btypescript\b/i],
-      weight: 10,
-      required: true,
+      weight: 8,
+      stack: 'secondary',
     },
   ] satisfies WeightedKeyword[],
   bonusKeywords: [
@@ -84,7 +90,12 @@ export const CANDIDATE_PROFILE = {
         /\bapis?\s+rest(?:ful)?\b/i,
         /\bservicios?\s+rest(?:ful)?\b/i,
       ],
-      weight: 8,
+      weight: 6,
+    },
+    {
+      label: 'Web API',
+      patterns: [/\bweb\s*apis?\b/i, /\bwebapi\b/i],
+      weight: 5,
     },
     { label: 'Azure', patterns: [/\bazure\b/i], weight: 12 },
     {
@@ -119,9 +130,9 @@ export const CANDIDATE_PROFILE = {
     {
       label: 'Microservices',
       patterns: [/\bmicroservices?\b/i, /\bmicroservicios?\b/i],
-      weight: 8,
+      weight: 5,
     },
-    { label: 'Docker', patterns: [/\bdocker\b/i], weight: 6 },
+    { label: 'Docker', patterns: [/\bdocker\b/i], weight: 3 },
     {
       label: 'Entity Framework / LINQ',
       patterns: [
@@ -132,8 +143,8 @@ export const CANDIDATE_PROFILE = {
       ],
       weight: 8,
     },
-    { label: 'MySQL', patterns: [/\bmysql\b/i], weight: 7 },
-    { label: 'Oracle', patterns: [/\boracle\b/i, /\bpl\/sql\b/i], weight: 7 },
+    { label: 'MySQL', patterns: [/\bmysql\b/i], weight: 5 },
+    { label: 'Oracle', patterns: [/\boracle\b/i, /\bpl\/sql\b/i], weight: 5 },
   ] satisfies WeightedKeyword[],
   contextKeywords: [
     {
@@ -148,9 +159,15 @@ export const CANDIDATE_PROFILE = {
       weight: 10,
     },
     {
-      label: 'Senior / Lead',
+      label: 'Semi Senior / Senior / Lead',
+      // Pedro's two target levels: semi-senior and senior (including SSR,
+      // semisenior and lead/principal variants).
       patterns: [
         /\bsenior\b/i,
+        /\bsemi[\s-]?senior\b/i,
+        /\bsemisenior\b/i,
+        /\bssr\.?\b/i,
+        /\bsemi[\s-]?sr\.?\b/i,
         /\bsr\.?\b/i,
         /\blead\b/i,
         /\bprincipal\b/i,
@@ -168,18 +185,108 @@ export const CANDIDATE_PROFILE = {
         /\berp\b/i,
         /\bbilling\b/i,
       ],
-      weight: 6,
+      weight: 4,
     },
   ] satisfies WeightedKeyword[],
   /**
+   * Core Microsoft stack presence bonus. Keeps short .NET/C# cards above the
+   * threshold even without Azure/SQL/EF details, and favors the primary
+   * specialty over Node/NestJS/TypeScript offers.
+   */
+  coreStackBonus: 8,
+  /**
    * Portal cards (especially LinkedIn's guest search) often have no
    * description. A stack keyword in the job title is the strongest available
-   * signal, so it receives an explicit bonus on top of the keyword weight.
+   * signal. Core .NET/C# gets a larger bonus than the secondary Node stack.
    */
-  titleStackBonus: 25,
+  titleCoreStackBonus: 20,
+  titleSecondaryStackBonus: 10,
   titleRolePattern:
-    /\b(?:developer|engineer|desarrollador(?:a)?|programador(?:a)?)\b/i,
+    /\b(?:developer|engineer|desarrollador(?:a)?|programador(?:a)?|ingeniero(?:a)?)\b/i,
+  /** Title explicitly asks for a backend role, not a generic role. */
+  backendTitlePattern: /\b(?:backend|back\s*-?\s*end)\b/i,
   titleRoleBonus: 8,
+  /**
+   * Secondary stack discount when the offer has no C#/.NET/ASP.NET signal
+   * and neither the title nor the role points clearly to backend/Node work.
+   * Avoids generic roles where Node or TypeScript appear only in passing.
+   */
+  secondaryStackPenalty: 15,
+  /**
+   * Frontend-weighted offers. A frontend framework in the title is rejected
+   * when the role is frontend-only or .NET-heavy. Exception: Node/NestJS
+   * roles paired with Angular/React are accepted (Pedro is interested in
+   * that full-stack profile) and skip the frontend penalties.
+   */
+  frontendFrameworkPatterns: [
+    /\breact(?:\.?js)?\b/i,
+    /\bangular(?:js)?\b/i,
+    /\bvue(?:\.?js)?\b/i,
+    /\bionic\b/i,
+    /\bredux\b/i,
+    /\bnext\.?js\b/i,
+    /\bsvelte\b/i,
+  ],
+  /** Frontend side accepted when the backend stack is Node/NestJS. */
+  nodeFrontendPatterns: [/\breact(?:\.?js)?\b/i, /\bangular(?:js)?\b/i],
+  /**
+   * Bonus for Node/NestJS roles paired with Angular/React. These full-stack
+   * offers are explicitly interesting for Pedro; the bonus keeps their score
+   * above the threshold without favoring them over .NET-only roles.
+   */
+  nodeFrontendBonus: 15,
+  fullStackTitlePattern: /\bfull[\s-]?stack\b/i,
+  frontendDescriptionPatterns: [
+    /\breact(?:\.?js)?\b/i,
+    /\bangular\b/i,
+    /\bvue(?:\.?js)?\b/i,
+    /\bionic\b/i,
+    /\bredux\b/i,
+    /\bnext\.?js\b/i,
+    /\bsvelte\b/i,
+    /\bpwa\b/i,
+    /\bhtml5?\b/i,
+    /\bcss3?\b/i,
+    /\bfrontend\b/i,
+    /\bfront-end\b/i,
+    /\bfront\s+end\b/i,
+  ],
+  frontendTitlePenalty: 20,
+  frontendDescriptionPenalty: 10,
+  fullStackFrontendPenalty: 15,
+  /**
+   * Generic offers that list C#/Node among several languages (e.g. "Java,
+   * Python or C#") without .NET/ASP.NET are discounted as ambiguous.
+   */
+  multiLanguagePatterns: [
+    /\bjava\b/i,
+    /\bpython\b/i,
+    /\bruby\b/i,
+    /\bphp\b/i,
+    /\bkotlin\b/i,
+    /\bscala\b/i,
+    /\brust\b/i,
+    /\bc\+\+\b/i,
+  ],
+  multiLanguagePenalty: 20,
+  /**
+   * Titles that are clearly other languages/platforms are filtered only when
+   * the title does not also name the core .NET/C# stack (so ".NET + Java"
+   * remains eligible).
+   */
+  otherLanguageTitlePatterns: [
+    /\bjava\b/i,
+    /\bpython\b/i,
+    /\bruby\b/i,
+    /\bphp\b/i,
+    /\bmagento\b/i,
+    /\bgolang\b/i,
+    /\bkotlin\b/i,
+    /\bswift\b/i,
+    /\bscala\b/i,
+    /\brust\b/i,
+    /\bc\+\+\b/i,
+  ],
   excludedTitlePatterns: [
     /\bjunior\b/i,
     /\bjr\.?\b/i,
@@ -198,6 +305,21 @@ export const CANDIDATE_PROFILE = {
     /\bdevops\b/i,
     /\bsre\b/i,
     /\bdba\b/i,
+    // Focus mismatches seen in real emails: data/AI/CRM/other platforms,
+    // code review, management or infrastructure roles that only mention
+    // C#/.NET/Node in passing.
+    /\b(?:data|analytics)\s+(?:engineer|platform|integration|scientist|architect)\b/i,
+    /\b(?:ai|ml|machine\s+learning|llm|genai|generative\s+ai)\s+(?:software\s+)?(?:engineering|engineer|developer|scientist|architect)\b/i,
+    /\bforward\s+deployed\b/i,
+    /\bblockchain\b/i,
+    /\bweb3\b/i,
+    /\bdynamics\s*365\b/i,
+    /\bdynamics\s*crm\b/i,
+    /\bliferay\b/i,
+    /\bcode\s+reviewer\b/i,
+    /\bengineering\s+manager\b/i,
+    /\bsystem\s+engineer\b/i,
+    /\bstorage\s+engineer\b/i,
   ],
 };
 

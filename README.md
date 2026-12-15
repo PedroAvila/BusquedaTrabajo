@@ -162,12 +162,13 @@ Las queries viven en **`src/core/search-queries.config.ts`** (fuente única de v
 - **Adzuna:** `.NET` por país (`gb`, `de`, `fr`, `nl`, `pl`, `au`, `ca`, `us`, `es`, `it`, `at`, `be`, `ch`).
 - **Greenhouse:** boards por empresa (`GREENHOUSE_BOARDS`); prefiltra títulos de backend y ubicaciones de USA, México y Sudamérica, y descarga el detalle para puntuar.
 
-El `ProfileMatcher` aplica dos gates antes de puntuar:
+El `ProfileMatcher` prioriza el stack **Microsoft/.NET** (C#, .NET, ASP.NET, Azure) y mantiene **Node/NestJS/TypeScript** como stack secundario con menor peso. Antes de puntuar aplica:
 
-1. **Stack**: al menos un must-have (C#, .NET, ASP.NET, NestJS, Node o TypeScript).
-2. **Geografía (ADR-0003)**: en Perú se acepta remoto e híbrido en Lima/Callao; fuera de Perú solo remoto y solo si la oferta admite Perú/LATAM/worldwide. Se excluyen presenciales y "remotos" que exigen residencia en el extranjero.
+1. **Filtros de título**: excluye roles junior/trainee, frontend, QA, DevOps, DBA, foco equivocado (Data/AI/Dynamics/Magento/Code Reviewer/Manager, etc.) y **híbridos frontend-heavy** con React/Angular/Vue/Ionic/Redux/Next/Svelte aunque el título diga `.NET`, `C#` o `Full Stack .NET`. También excluye un full-stack si la descripción nombra un framework frontend. **Excepción:** los roles **Node/NestJS + Angular/React** sí se aceptan (full-stack incluido) y no se penalizan; Node/NestJS con Vue/Ionic-only sigue excluido.
+2. **Stack**: exige al menos un must-have real: C#, .NET, ASP.NET, NestJS o Node.js. `TypeScript`, `Web API`, Azure, SQL o Docker por sí solos no abren la puerta.
+3. **Geografía (ADR-0003)**: en Perú se acepta remoto e híbrido en Lima/Callao; fuera de Perú solo remoto y solo si la oferta admite Perú/LATAM/worldwide. Se excluyen presenciales y "remotos" que exigen residencia en el extranjero.
 
-Los bonus (Azure, SQL Server, Microservices, Docker, REST API) suman, pero no abren la puerta por sí solos. Ver detalle en [DOCUMENTATION.md](DOCUMENTATION.md#6-motor-de-puntuación).
+Se aceptan explícitamente niveles **semi-senior** (`Semi Senior`, `Semisenior`, `SSR`) y **senior** (`Senior`, `Sr`, `Lead`). El puntaje mínimo por defecto sigue siendo `MIN_MATCH_SCORE=45`. Ver detalle de pesos y penalizaciones en [DOCUMENTATION.md](DOCUMENTATION.md#6-motor-de-puntuación).
 
 Greenhouse mantiene su propio alcance geográfico (USA, México y Sudamérica) y las ofertas que ya devolvió otro portal se descartan por URL o por título + empresa, para no repetirlas en el correo.
 
@@ -246,7 +247,7 @@ El Timer Trigger se ejecuta todos los días a las **08:00 America/Lima** (`0 0 1
 
 ```bash
 cd azure-function-trigger
-npm test          # 92 tests
+npm test          # 116 tests
 npm run test:cov  # Cobertura
 npm run build     # Compilación TypeScript
 npm run lint      # ESLint + Prettier

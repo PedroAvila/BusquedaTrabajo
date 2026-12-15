@@ -172,40 +172,57 @@ Notas:
 
 ## 6. Motor de puntuación
 
-Cada vacante recibe un puntaje de **0 a 100**:
+Cada vacante recibe un puntaje de **0 a 100**. El stack principal es **Microsoft/.NET** y el stack **Node/NestJS/TypeScript** queda soportado como secundario, con menor peso:
 
 | Grupo | Keywords | Peso |
 |---|---|---|
-| **Must-have** | C# | 22 |
-| **Must-have** | .NET / .NET Core / .NET Framework | 22 |
-| **Must-have** | ASP.NET / Web API | 10 |
-| **Must-have** | NestJS / Nest.js | 18 |
-| **Must-have** | Node.js / NodeJS | 14 |
-| **Must-have** | Node (sin `.js`) | 14 |
-| **Must-have** | TypeScript | 10 |
+| **Must-have (core)** | C# | 26 |
+| **Must-have (core)** | .NET / .NET Core / .NET Framework | 26 |
+| **Must-have (core)** | ASP.NET | 10 |
+| **Must-have (secundario)** | NestJS / Nest.js | 14 |
+| **Must-have (secundario)** | Node.js / NodeJS / Node | 14 |
+| **Secundario** | TypeScript (no abre el gate por sí solo) | 8 |
 | **Bonus** | Azure | 12 |
 | **Bonus** | Azure Functions / App Service / API Management / Storage | 10 / 8 / 7 / 8 |
 | **Bonus** | SQL Server / T-SQL | 9 |
-| **Bonus** | Microservices / Microservicios | 8 |
-| **Bonus** | REST API / APIs REST | 8 |
 | **Bonus** | Entity Framework / LINQ / Dapper | 8 |
-| **Bonus** | MySQL / Oracle / PL-SQL | 7 |
-| **Bonus** | Docker | 6 |
+| **Bonus** | REST API / APIs REST | 6 |
+| **Bonus** | Web API (señal genérica, no abre el gate) | 5 |
+| **Bonus** | Microservices / Microservicios | 5 |
+| **Bonus** | MySQL / Oracle / PL-SQL | 5 |
+| **Bonus** | Docker | 3 |
 | **Contexto** | Backend / Clean Architecture | 10 |
-| **Contexto** | Senior / Lead / Principal | 8 |
-| **Contexto** | Banking / Fintech / Insurance / ERP | 6 |
-| **Título** | Stack must-have presente en el título | +25 |
-| **Título** | Developer / Engineer / Desarrollador / Programador | +8 |
+| **Contexto** | Semi Senior / Semisenior / SSR / Senior / Sr / Lead / Principal | 8 |
+| **Contexto** | Banking / Fintech / Insurance / ERP | 4 |
+| **Extra** | Presencia de stack core C#/.NET/ASP.NET | +8 |
+| **Título** | Stack core en el título (`C#`, `.NET`, `ASP.NET`) | +20 |
+| **Título** | Stack secundario en el título (`NestJS`, `Node`, `TypeScript`) | +10 |
+| **Título** | Developer / Engineer / Desarrollador / Programador / Ingeniero | +8 |
+| **Extra** | Node/NestJS + Angular/React (perfil full-stack aceptado) | +15 |
+
+Penalizaciones (se aplican después de tope 100 para que sean visibles en ofertas .NET muy cargadas):
+
+- **Stack secundario genérico (−15):** hay Node/NestJS/TypeScript sin C#/.NET/ASP.NET, y el título no indica stack secundario ni rol backend.
+- **Frontend en título (−20 + exclusión):** React, Angular, Vue, Ionic, Redux, Next.js o Svelte en el título. Excepción: roles **Node/NestJS + Angular/React**, que se aceptan y no reciben penalizaciones frontend.
+- **Frontend en descripción (−10):** frameworks frontend, HTML/CSS/PWA o frontend/front-end en la descripción. No aplica a la excepción Node/NestJS + Angular/React.
+- **Full-stack con frontend (−15 + exclusión si hay framework):** título full-stack con framework frontend en la descripción. Excepción: Node/NestJS con Angular/React en la descripción; Vue/Ionic-only sigue excluido.
+- **Multi-lenguaje ambiguo (−20):** sin señal .NET/ASP.NET y con dos o más lenguajes alternativos (Java, Python, PHP, Kotlin, C++, etc.).
+
+Niveles aceptados: **semi-senior** (`Semi Senior`, `Semisenior`, `SSR`, `Semi Sr`) y **senior** (`Senior`, `Sr`, `Lead`, `Principal`). `Junior`, `Jr`, `Trainee`, `Intern`, `Pasantía` y `Practicante` quedan excluidos.
 
 Filtros:
 
-1. Se descartan `Junior`, `Trainee`, `Intern`, `Practicante`, `Frontend`, `QA`, `Tester`, `DevOps`, `SRE` y `DBA`.
-2. **Gate de stack:** la oferta debe mencionar al menos un must-have (C#, .NET, ASP.NET, NestJS, Node o TypeScript). Una oferta solo-Azure o solo-SQL no pasa aunque sume bonus.
+1. **Exclusión por título/foco:**
+   - Seniority no aceptada (`Junior`, `Jr`, `Trainee`, `Intern`, `Pasantía`, `Practicante`).
+   - Roles no backend o foco equivocado: `Frontend`, `QA`, `Tester`, `DevOps`, `SRE`, `DBA`, iOS/Android/Flutter, Data/Analytics, AI/ML/GenAI/AI Engineering, Forward Deployed, Blockchain/Web3, Dynamics 365/CRM, Liferay, Code Reviewer, Engineering Manager, System/Storage Engineer.
+   - **Híbridos frontend-heavy:** cualquier framework frontend en el título (React, Angular, Vue, Ionic, Redux, Next.js, Svelte) se rechaza aunque el título diga `.NET`, `C#` o `Full Stack .NET`. También se rechaza un título full-stack si la descripción nombra un framework frontend. **Excepción explícita:** los roles **Node/NestJS + Angular/React** sí se aceptan (full-stack con Angular/React incluido) y no reciben penalizaciones frontend; Node/NestJS con Vue o Ionic-only sigue rechazado.
+   - **Otros lenguajes/plataformas:** título Java/Python/Ruby/PHP/Magento/Go/Kotlin/Swift/Scala/Rust/C++ se rechaza salvo que el título también nombre el stack core Microsoft (`.NET + Java` sigue siendo elegible).
+2. **Gate de stack:** la oferta debe mencionar al menos un must-have real: **C#, .NET, ASP.NET, NestJS o Node.js**. `TypeScript`, `Web API`, Azure, SQL o Docker por sí solos no abren el gate.
 3. **Gate geográfico (ADR-0003):** se aplica `GeoEligibilityService` con base en Lima, Perú (ver detalle abajo).
 4. Solo pasan las vacantes con **score ≥ `MIN_MATCH_SCORE`** (45 por defecto).
 5. Se ordenan de mayor a menor score. En empate, primero híbrido Lima, luego remoto LATAM y por último remoto internacional.
 
-El bonus de título existe porque LinkedIn y otros portales entregan tarjetas sin descripción: si el título dice `C# Developer` o `Node.js Developer`, la señal de stack es suficientemente fuerte para no perder la vacante.
+El bonus de título existe porque LinkedIn y otros portales entregan tarjetas sin descripción: si el título dice `C# Developer`, `.NET Developer` o `Desarrollador .NET`, la señal de stack es suficientemente fuerte para no perder la vacante, incluso sin Azure/SQL/EF en la descripción.
 
 ### Gate geográfico (ADR-0003)
 
@@ -371,7 +388,7 @@ Ver [ADR/0003-remoto-hibrido-base-peru.md](ADR/0003-remoto-hibrido-base-peru.md)
 
 ```text
 ✅ npm run build   → Compilación TypeScript sin errores
-✅ npm test        → 92/92 tests pasan
+✅ npm test        → 116/116 tests pasan
 ✅ npm run lint    → ESLint + Prettier sin errores
 ✅ func start      → Timer y HTTP trigger cargan; corrida real de humo completada
                      (507 vacantes leídas, 496 únicas, 20 sobre el umbral)

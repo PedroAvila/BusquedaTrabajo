@@ -122,7 +122,7 @@ Corren con Jest y no necesitan levantar la Function.
 
 ```bash
 cd azure-function-trigger
-npm test               # 104 tests
+npm test               # 116 tests
 npm run test:cov       # Cobertura
 ```
 
